@@ -117,11 +117,13 @@ void Application::loadGraph() {
     }
 
     try {
+        // Сначала читаем файл во временную переменную: при ошибке загрузки
+        // текущий граф и его визуальное представление останутся нетронутыми.
+        const auto adjacencyList = Settings::readGraphFromFile("graphs/" + selectedGraph);
+
         graphRenderer_.Clear();
         currentGraph_.setOriented(uiManager_.isDirectGraph());
         graphRenderer_.setDirectedGraph(uiManager_.isDirectGraph());
-
-        const auto adjacencyList = Settings::readGraphFromFile("graphs/" + selectedGraph);
         currentGraph_.setAdjacencyList(adjacencyList);
         autoPlacementVertex();
 
