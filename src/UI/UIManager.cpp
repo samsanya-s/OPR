@@ -72,9 +72,9 @@ void UIManager::create(tgui::Gui& gui)
     menu->add(centerGraphButton);
 
     editorHint = tgui::Label::create(
-        "Мышь: перетаскивание вершин и холста.\n"
-        "Стрелки: сдвиг холста.\n"
-        "Ребро: выберите две вершины."
+        "Вершины: перетаскивайте ЛКМ.\n"
+        "Холст: ЛКМ по пустому месту или ПКМ/средняя кнопка.\n"
+        "Стрелки: сдвиг области. Ребро: две вершины."
     );
     editorHint->setPosition(20, 510);
     editorHint->setSize(210, 95);
