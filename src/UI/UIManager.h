@@ -19,12 +19,13 @@ public:
     std::function<void(const std::string&)> onSaveGraphFile;
     std::function<void(const std::string&)> onDirectoryChanged;
     std::function<void(bool)> onDirectedChanged;
-    std::function<void(const std::string&)> onContextAction;
+    std::function<void(const std::string&, sf::Vector2f)> onContextAction;
 
     void setEditMode(GraphRenderer::EditMode mode);
     void setWarningText(std::string text);
     void addLogMessage(const std::string& message, const std::string& type = "Информация");
-    void showContextMenu(GraphRenderer::ContextTarget target, const std::string& code);
+    void showContextMenu(GraphRenderer::ContextTarget target, const std::string& code, sf::Vector2f worldPosition);
+    void setDirectedGraph(bool directed);
     void showInfo();
 
 private:
