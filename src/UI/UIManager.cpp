@@ -236,7 +236,7 @@ void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const
 
 void UIManager::openSettingsDialog() {
     auto dialog = tgui::ChildWindow::create("Настройки редактора");
-    dialog->setSize(560, 650);
+    dialog->setSize(560, 760);
     dialog->setPosition({"50%", "50%"});
     dialog->setOrigin(0.5f, 0.5f);
     auto panel = tgui::Panel::create({"100%", "100%"});
@@ -285,6 +285,8 @@ void UIManager::openSettingsDialog() {
     addColorButton("Цвет анимации рёбер", settings_->selectedEdgeColor);
     addColorButton("Цвет наведения", settings_->hoveredVertexColor);
     addColorButton("Цвет выделения", settings_->selectedStateVertexColor);
+    addColorButton("Цвет наведения рёбер", settings_->hoveredEdgeColor);
+    addColorButton("Цвет выделения рёбер", settings_->selectedStateEdgeColor);
     addColorButton("Цвет обводки", settings_->outlineColor);
     addColorButton("Цвет текста", settings_->vertexTextColor);
 
@@ -307,7 +309,7 @@ void UIManager::openSettingsDialog() {
     panel->add(pathButton);
 
     auto saveButton = tgui::Button::create("Сохранить настройки");
-    saveButton->setPosition(16, 600);
+    saveButton->setPosition(16, 700);
     saveButton->setSize(474, 32);
     saveButton->onPress([this]() {
         settings_->writeSettings();
