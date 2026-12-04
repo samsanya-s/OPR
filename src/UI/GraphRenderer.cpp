@@ -119,7 +119,7 @@ void GraphRenderer::startAnimation(const std::vector<unsigned int>& animation) {
 
     codes.reserve(animation.size());
 for (auto el : animation) {
-        std::cout << el << std::endl;
+        // std::cout << el << std::endl;
         codes.push_back(std::to_string(el));
     }
 

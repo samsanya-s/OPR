@@ -67,14 +67,10 @@ void Graph::printGraph() const {
 }
 
 bool Graph::isNoneConnectionVertexes() {
-    // bool f = false;
-    // for (unsigned int i = 0; i < adjacencyListGraph_.size(); ++i) {
-    //     if (adjacencyListGraph_[i].size() != 0) {
-    //         f ==
-    //     }
-    // }
-    std::cout << adjacencyListGraph_[0].size() << std::endl;
     std::vector<bool> visited(vertexes_.size(), false);
+
+    // 1. Ищем стартовую вершину среди всех вершин (не только с рёбрами),
+    //    чтобы корректно обработать изолированные вершины.
     int start = -1;
     for (unsigned int i = 0; i < vertexes_.size(); ++i) {
         if (!adjacencyListGraph_[i].empty()) {
@@ -82,11 +78,20 @@ bool Graph::isNoneConnectionVertexes() {
             break;
         }
     }
-    if (start == -1) return true;
+
+    // 2. Если рёбер нет вообще:
+    //    - 0 или 1 вершина  -> несоединённых нет (true)
+    //    - >= 2 вершин      -> все изолированы, есть несоединённые (false)
+    if (start == -1) {
+        return vertexes_.size() <= 1;
+    }
+
     dfs(static_cast<unsigned int>(start), visited);
 
-    for (int i = 0; i < vertexes_.size(); ++i) {
-        if (!adjacencyListGraph_[i].empty() && !visited[i]) {
+    // 3. Проверяем ВСЕ вершины, включая изолированные.
+    //    Любая непосещённая вершина — несоединённая.
+    for (unsigned int i = 0; i < vertexes_.size(); ++i) {
+        if (!visited[i]) {
             return false;
         }
     }
@@ -95,9 +100,13 @@ bool Graph::isNoneConnectionVertexes() {
 
 void Graph::dfs(unsigned int v, std::vector<bool>& visited) {
     visited[v] = true;
-    for (unsigned int u : adjacencyListGraph_[v]) {
-        if (!visited[u]) {
-            dfs(u, visited);
+    for (unsigned int to : adjacencyListGraph_[v]) {
+        if (!visited[to]) dfs(to, visited);
+    }
+    // для слабой связности ориентированного графа:
+    for (unsigned int from = 0; from < vertexes_.size(); ++from) {
+        for (unsigned int to : adjacencyListGraph_[from]) {
+            if (to == v && !visited[from]) dfs(from, visited);
         }
     }
 }

@@ -9,7 +9,7 @@ EulerianCycle::EulerianCycle(Graph graph) : graph_(std::move(graph)) {}
 
 std::vector<unsigned int> EulerianCycle::mainCycle() {
     if (!hasEulerianCycle()) {
-        std::cout << "No eulerian cycle" << std::endl;
+        // std::cout << "No eulerian cycle" << std::endl;
         return {};
     }
 
@@ -51,6 +51,9 @@ bool EulerianCycle::hasEulerianCycle() {
             if (graph_.getNumberNeighborsVertex(i) % 2 != 0) return false;
         }
 
+    }
+    if (graph_.isNoneConnectionVertexes()) {
+        std::cout << "No none connection vertexes" << std::endl;
     }
     return graph_.isNoneConnectionVertexes();
 }
