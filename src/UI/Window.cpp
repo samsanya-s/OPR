@@ -31,6 +31,10 @@ sf::FloatRect Window::getGraphAreaRect() const {
     return sf::FloatRect({menuWidth, 0.0f}, {width, height});
 }
 
+sf::Vector2u Window::getSize() const {
+    return m_window.getSize();
+}
+
 sf::Vector2f Window::getGraphAreaCenter() const {
     const sf::FloatRect area = getGraphAreaRect();
     return {
