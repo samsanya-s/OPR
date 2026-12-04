@@ -18,6 +18,13 @@
 #include <setjmp.h>
 #include <nlohmann/json.hpp>
 #include <SFML/Graphics.hpp>
+#include <utility>
+
+struct GraphFileData {
+    bool directed{};
+    std::vector<sf::Vector2f> vertices;
+    std::vector<std::pair<unsigned int, unsigned int>> edges;
+};
 
 class Settings {
 private:
@@ -53,6 +60,10 @@ public:
     static sf::Color LerpColor(float animation, const sf::Color& color1, const sf::Color& color2);
     static std::string colorToString(const sf::Color& color);
     static sf::Color stringToColor(const std::string& str);
+    // Читает и проверяет версионируемый формат проекта .egraph.
+    static GraphFileData readGraphDocument(const std::string& filename);
+    // Сохраняет граф вместе с координатами вершин.
+    static void writeGraphDocument(const std::string& filename, const GraphFileData& graph);
     static std::vector<std::vector<unsigned int>> readGraphFromFile(const std::string& filename);
 };
 
