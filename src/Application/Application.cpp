@@ -12,7 +12,7 @@ Application::Application() : graphRenderer_(settings_), uiManager_(),
                              window_(settings_) {
     settings_ = Settings();
     uiManager_.create(window_.getGUI());
-    graphRenderer_.setCanvasRect(window_.getGraphAreaRect(), sf::Vector2u(1400, 900));
+    graphRenderer_.setCanvasRect(window_.getGraphAreaRect(), window_.getSize());
     configureUIManager();
 }
 
