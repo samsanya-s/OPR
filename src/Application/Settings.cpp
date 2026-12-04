@@ -207,11 +207,17 @@ GraphFileData Settings::readGraphDocument(const std::string& filename) {
         throw std::runtime_error("Нумерация вершин должна быть непрерывной.");
     }
 
+    std::set<std::pair<unsigned int, unsigned int>> uniqueEdges;
     for (const auto& edge : document["edges"]) {
         const unsigned int from = edge.at("from").get<unsigned int>();
         const unsigned int to = edge.at("to").get<unsigned int>();
         if (from >= graph.vertices.size() || to >= graph.vertices.size() || from == to) {
             throw std::runtime_error("Ребро содержит некорректный идентификатор вершины.");
+        }
+        auto key = std::make_pair(from, to);
+        if (!graph.directed && key.first > key.second) std::swap(key.first, key.second);
+        if (!uniqueEdges.insert(key).second) {
+            throw std::runtime_error("В документе обнаружены повторяющиеся рёбра.");
         }
         graph.edges.emplace_back(from, to);
     }
