@@ -151,6 +151,98 @@ sf::Color Settings::stringToColor(const std::string& str)
     return {static_cast<std::uint8_t>(r), static_cast<std::uint8_t>(g), static_cast<std::uint8_t>(b), static_cast<std::uint8_t>(a) };
 }
 
+GraphFileData Settings::readGraphDocument(const std::string& filename) {
+    // Парсим документ целиком во временную структуру: частично загруженный граф не попадёт в приложение.
+    std::ifstream file(filename);
+    if (!file) {
+        throw std::runtime_error("Не удалось открыть файл: " + filename);
+    }
+
+    nlohmann::json document;
+    file >> document;
+
+    if (document.value("format", std::string{}) != "egraph") {
+        throw std::runtime_error("Файл не является документом .egraph.");
+    }
+    if (document.value("version", 0) != 1) {
+        throw std::runtime_error("Неподдерживаемая версия формата .egraph.");
+    }
+    if (!document.contains("vertices") || !document["vertices"].is_array() ||
+        !document.contains("edges") || !document["edges"].is_array()) {
+        throw std::runtime_error("В документе отсутствует список вершин или рёбер.");
+    }
+
+    GraphFileData graph;
+    graph.directed = document.value("directed", false);
+    std::vector<bool> ids(document["vertices"].size(), false);
+
+    for (const auto& vertex : document["vertices"]) {
+        const unsigned int id = vertex.at("id").get<unsigned int>();
+        if (id >= ids.size() || ids[id]) {
+            throw std::runtime_error("Идентификаторы вершин должны быть уникальными и начинаться с нуля.");
+        }
+        ids[id] = true;
+        graph.vertices.resize(ids.size());
+        graph.vertices[id] = {
+            vertex.at("x").get<float>(),
+            vertex.at("y").get<float>()
+        };
+    }
+
+    if (std::find(ids.begin(), ids.end(), false) != ids.end()) {
+        throw std::runtime_error("Нумерация вершин должна быть непрерывной.");
+    }
+
+    for (const auto& edge : document["edges"]) {
+        const unsigned int from = edge.at("from").get<unsigned int>();
+        const unsigned int to = edge.at("to").get<unsigned int>();
+        if (from >= graph.vertices.size() || to >= graph.vertices.size() || from == to) {
+            throw std::runtime_error("Ребро содержит некорректный идентификатор вершины.");
+        }
+        graph.edges.emplace_back(from, to);
+    }
+
+    return graph;
+}
+
+void Settings::writeGraphDocument(const std::string& filename, const GraphFileData& graph) {
+    // Неориентированное ребро записывается один раз, даже если в модели есть две дуги.
+    nlohmann::json document;
+    document["format"] = "egraph";
+    document["version"] = 1;
+    document["directed"] = graph.directed;
+    document["vertices"] = nlohmann::json::array();
+    document["edges"] = nlohmann::json::array();
+
+    for (std::size_t id = 0; id < graph.vertices.size(); ++id) {
+        document["vertices"].push_back({
+            {"id", id},
+            {"x", graph.vertices[id].x},
+            {"y", graph.vertices[id].y}
+        });
+    }
+
+    std::set<std::pair<unsigned int, unsigned int>> written;
+    for (const auto& edge : graph.edges) {
+        auto key = edge;
+        if (!graph.directed && key.first > key.second) {
+            std::swap(key.first, key.second);
+        }
+        if (written.insert(key).second) {
+            document["edges"].push_back({{"from", edge.first}, {"to", edge.second}});
+        }
+    }
+
+    std::ofstream file(filename);
+    if (!file) {
+        throw std::runtime_error("Не удалось создать файл: " + filename);
+    }
+    file << document.dump(4);
+    if (!file) {
+        throw std::runtime_error("Ошибка записи файла: " + filename);
+    }
+}
+
 std::vector<std::vector<unsigned int>> Settings::readGraphFromFile(const std::string& filename) {
     std::ifstream infile(filename);
     if (!infile.is_open()) {
