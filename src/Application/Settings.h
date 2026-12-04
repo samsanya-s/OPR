@@ -36,6 +36,7 @@ public:
     Settings();
     void readSettings();
     void writeSettings();
+    void setFontFile(const std::string& path);
     sf::Color vertexColor;
     sf::Color selectedVertexColor;
     sf::Color edgeColor;
