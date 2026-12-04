@@ -39,6 +39,17 @@ void Settings::readSettings() {
         selectedEdgeColor = stringToColor(j.at("selectedEdgeColor").get<std::string>());
         outlineColor = stringToColor(j.at("outlineColor").get<std::string>());
         vertexTextColor = stringToColor(j.at("vertexTextColor").get<std::string>());
+
+        // Старые файлы настроек могут не содержать новые цвета редактора.
+        if (j.contains("hoveredVertexColor"))
+            hoveredVertexColor = stringToColor(j.at("hoveredVertexColor").get<std::string>());
+        if (j.contains("selectedStateVertexColor"))
+            selectedStateVertexColor = stringToColor(j.at("selectedStateVertexColor").get<std::string>());
+        if (j.contains("hoveredEdgeColor"))
+            hoveredEdgeColor = stringToColor(j.at("hoveredEdgeColor").get<std::string>());
+        if (j.contains("selectedStateEdgeColor"))
+            selectedStateEdgeColor = stringToColor(j.at("selectedStateEdgeColor").get<std::string>());
+
         simultaneousAnimations = j.at("simultaneousAnimations").get<std::size_t>();
     }
     catch (const std::exception& e)
@@ -62,6 +73,10 @@ void Settings::writeSettings() {
     j["selectedEdgeColor"] = colorToString(selectedEdgeColor);
     j["outlineColor"] = colorToString(outlineColor);
     j["vertexTextColor"] = colorToString(vertexTextColor);
+    j["hoveredVertexColor"] = colorToString(hoveredVertexColor);
+    j["selectedStateVertexColor"] = colorToString(selectedStateVertexColor);
+    j["hoveredEdgeColor"] = colorToString(hoveredEdgeColor);
+    j["selectedStateEdgeColor"] = colorToString(selectedStateEdgeColor);
     j["simultaneousAnimations"] = simultaneousAnimations;
 
     std::ofstream file(pathToFileSettings);
