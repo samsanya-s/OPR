@@ -17,6 +17,9 @@ private:
     UIManager uiManager_;
     Graph currentGraph_;
     void loadGraph();
+    void loadGraphFile(const std::string& path);
+    void saveGraphFile(const std::string& path);
+    void rebuildRendererEdges(const std::vector<sf::Vector2f>& positions);
     void startAnimation();
     void autoPlacementVertex();
     void configureUIManager();
