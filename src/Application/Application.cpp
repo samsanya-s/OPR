@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <exception>
+#include <set>
 
 Application::Application() : graphRenderer_(settings_), uiManager_(),
                              window_(settings_) {
