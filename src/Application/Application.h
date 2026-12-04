@@ -16,7 +16,6 @@ private:
     GraphRenderer graphRenderer_;
     UIManager uiManager_;
     Graph currentGraph_;
-    void loadGraph();
     void loadGraphFile(const std::string& path);
     void saveGraphFile(const std::string& path);
     void rebuildRendererEdges(const std::vector<sf::Vector2f>& positions);
