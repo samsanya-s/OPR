@@ -62,6 +62,8 @@ void UIManager::create(tgui::Gui& gui)
     logList->setPosition(10, 35);
     logList->setSize({"100%-20", "100%-45"});
     logList->setAutoScroll(true);
+    // Ограничиваем историю последними 100 событиями, чтобы журнал не рос бесконечно.
+    logList->setMaximumItems(100);
     logList->setTextSize(14);
     logList->getRenderer()->setBackgroundColor(tgui::Color(35, 35, 35));
     logList->getRenderer()->setTextColor(tgui::Color(220, 220, 220));
