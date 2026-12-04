@@ -5,6 +5,7 @@
 #include "Settings.h"
 
 #include <set>
+#include <algorithm>
 
 
 Settings::Settings() {
