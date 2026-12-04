@@ -309,13 +309,29 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
                 return;
             }
 
-            const bool created = createEdgeBetween(pendingEdgeStart_, clickedVertex->code);
-            clearSelection();
-            pendingEdgeStart_.clear();
+            // Сохраняем коды концов до сброса режима выбора.
+            const std::string startCode = pendingEdgeStart_;
+            const std::string endCode = clickedVertex->code;
+            const bool created = createEdgeBetween(startCode, endCode);
 
+            clearSelection();
             if (created) {
-                if (Edge* edge = findEdgeAt(worldPosition)) {
-                    edge->selected = true;
+                pendingEdgeStart_.clear();
+
+                // Выделяем именно новое ребро: курсор находится в центре вершины,
+                // поэтому геометрическая проверка попадания в отрезок здесь не подходит.
+                const std::string newEdgeCode = startCode + "->" + endCode;
+                const auto edgeIt = std::find_if(edges_.begin(), edges_.end(),
+                    [&](const Edge& edge) { return edge.code == newEdgeCode; });
+                if (edgeIt != edges_.end()) {
+                    edgeIt->selected = true;
+                }
+            } else {
+                // При повторном выборе уже соединённой пары используем вторую вершину
+                // как начало следующего ребра, чтобы пользователь мог продолжить работу.
+                pendingEdgeStart_ = endCode;
+                if (Vertex* nextStart = findVertexByCode(endCode)) {
+                    nextStart->selected = true;
                 }
             }
             return;
@@ -376,6 +392,10 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
                 });
                 panMoved_ = true;
                 lastMousePixel_ = pixel;
+
+                // Во время перемещения холста пересчитываем объект под курсором,
+                // чтобы подсветка не оставалась на элементе из старого положения камеры.
+                updateHover(pixel, window);
             }
             return;
         }
