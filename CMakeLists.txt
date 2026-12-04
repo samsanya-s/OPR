@@ -7,7 +7,8 @@ set(CMAKE_CXX_STANDARD 17)
 
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(SFML COMPONENTS Network Graphics Window Audio System CONFIG REQUIRED)
-find_package(TGUI CONFIG REQUIRED)
+# ContextMenu используется для нативного по поведению меню по правому клику (доступен с TGUI 1.8).
+find_package(TGUI 1.8 CONFIG REQUIRED)
 
 
 add_executable(OPR src/main.cpp

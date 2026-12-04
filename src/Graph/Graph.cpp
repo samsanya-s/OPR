@@ -6,18 +6,26 @@
 
 Graph::Graph() = default;
 
-void Graph::setAdjacencyList(const std::vector<std::vector<unsigned int> > &adjacencyList) {
-    isEmpty_ = false;
+void Graph::setAdjacencyList(const std::vector<std::vector<unsigned int>>& adjacencyList) {
+    isEmpty_ = adjacencyList.empty();
     vertexes_.clear();
-    this->adjacencyListGraph_ = adjacencyList;
+    adjacencyListGraph_ = adjacencyList;
+
     for (unsigned int i = 0; i < adjacencyListGraph_.size(); ++i) {
         vertexes_.push_back(i);
     }
+
     correctGraph();
 }
 
-void Graph::setOriented(bool isOriented) {
-    this->isOriented_ = isOriented;
+void Graph::setOriented(const bool isOriented) {
+    isOriented_ = isOriented;
+
+    // При переключении в неориентированный режим дополняем отсутствующие обратные связи.
+    // При обратном переключении существующие пары сохраняются как две направленные дуги.
+    if (!isOriented_) {
+        correctGraph();
+    }
 }
 
 bool Graph::isEmpty() const {
@@ -29,31 +37,99 @@ std::vector<std::vector<unsigned int>> Graph::getAdjacencyList() {
 }
 
 unsigned int Graph::getNumberNeighborsVertex(const unsigned int vertex) const {
-    return adjacencyListGraph_[vertex].size();
+    return adjacencyListGraph_.at(vertex).size();
 }
 
 unsigned int Graph::getFirstVertex() const {
-    return vertexes_[0];
+    return vertexes_.at(0);
 }
 
-unsigned int Graph::getVertexByNumber(unsigned int numberVertex) const {
-    return vertexes_[numberVertex];
+unsigned int Graph::getVertexByNumber(const unsigned int numberVertex) const {
+    return vertexes_.at(numberVertex);
 }
 
 unsigned int Graph::getFirstNeighbor(const unsigned int vertex) const {
-    return adjacencyListGraph_[vertex].front();
+    return adjacencyListGraph_.at(vertex).front();
 }
 
 std::vector<unsigned int> Graph::getNeighborsVertexes(const unsigned int vertex) const {
-    return adjacencyListGraph_[vertex];
+    return adjacencyListGraph_.at(vertex);
 }
 
-void Graph::removeEdge(const unsigned int vertex1, const unsigned int vertex2) {
-    adjacencyListGraph_[vertex1].erase(std::remove(adjacencyListGraph_[vertex1].begin(),
-        adjacencyListGraph_[vertex1].end(), vertex2), adjacencyListGraph_[vertex1].end());
+bool Graph::addEdge(const unsigned int from, const unsigned int to) {
+    // Не допускаем некорректные индексы и петли: для них в проекте пока нет отдельной визуализации.
+    if (from >= adjacencyListGraph_.size() || to >= adjacencyListGraph_.size() || from == to) {
+        return false;
+    }
 
-    adjacencyListGraph_[vertex2].erase(std::remove(adjacencyListGraph_[vertex2].begin(),
-        adjacencyListGraph_[vertex2].end(), vertex1), adjacencyListGraph_[vertex2].end());
+    auto& outgoing = adjacencyListGraph_[from];
+    if (std::find(outgoing.begin(), outgoing.end(), to) != outgoing.end()) {
+        return false;
+    }
+
+    outgoing.push_back(to);
+
+    // В неориентированном графе одно ребро хранится в списках обеих вершин.
+    if (!isOriented_) {
+        adjacencyListGraph_[to].push_back(from);
+    }
+
+    isEmpty_ = false;
+    return true;
+}
+
+bool Graph::removeEdge(const unsigned int from, const unsigned int to) {
+    if (from >= adjacencyListGraph_.size() || to >= adjacencyListGraph_.size()) {
+        return false;
+    }
+
+    auto& outgoing = adjacencyListGraph_[from];
+    const auto oldSize = outgoing.size();
+    outgoing.erase(std::remove(outgoing.begin(), outgoing.end(), to), outgoing.end());
+    const bool removed = outgoing.size() != oldSize;
+
+    // Обратную запись удаляем только у неориентированного графа.
+    if (!isOriented_) {
+        auto& incoming = adjacencyListGraph_[to];
+        incoming.erase(std::remove(incoming.begin(), incoming.end(), from), incoming.end());
+    }
+
+    return removed;
+}
+
+unsigned int Graph::addVertex() {
+    const auto newVertex = static_cast<unsigned int>(adjacencyListGraph_.size());
+    adjacencyListGraph_.emplace_back();
+    vertexes_.push_back(newVertex);
+    isEmpty_ = false;
+    return newVertex;
+}
+
+bool Graph::removeVertex(const unsigned int vertex) {
+    if (vertex >= adjacencyListGraph_.size()) {
+        return false;
+    }
+
+    // Удаляем строку вершины, а затем убираем её номер из соседей остальных вершин.
+    adjacencyListGraph_.erase(adjacencyListGraph_.begin() + vertex);
+    for (auto& neighbors : adjacencyListGraph_) {
+        neighbors.erase(std::remove(neighbors.begin(), neighbors.end(), vertex), neighbors.end());
+
+        // После удаления вершины все индексы справа от неё сдвигаются на единицу.
+        for (auto& neighbor : neighbors) {
+            if (neighbor > vertex) {
+                --neighbor;
+            }
+        }
+    }
+
+    vertexes_.clear();
+    for (unsigned int i = 0; i < adjacencyListGraph_.size(); ++i) {
+        vertexes_.push_back(i);
+    }
+
+    isEmpty_ = adjacencyListGraph_.empty();
+    return true;
 }
 
 void Graph::printGraph() const {
@@ -69,27 +145,22 @@ void Graph::printGraph() const {
 bool Graph::isNoneConnectionVertexes() {
     std::vector<bool> visited(vertexes_.size(), false);
 
-    // 1. Ищем стартовую вершину среди всех вершин (не только с рёбрами),
-    //    чтобы корректно обработать изолированные вершины.
+    // Ищем стартовую вершину среди вершин, у которых есть хотя бы одно ребро.
     int start = -1;
     for (unsigned int i = 0; i < vertexes_.size(); ++i) {
         if (!adjacencyListGraph_[i].empty()) {
-            start = i;
+            start = static_cast<int>(i);
             break;
         }
     }
 
-    // 2. Если рёбер нет вообще:
-    //    - 0 или 1 вершина  -> несоединённых нет (true)
-    //    - >= 2 вершин      -> все изолированы, есть несоединённые (false)
+    // Граф без рёбер связен только тогда, когда в нём не больше одной вершины.
     if (start == -1) {
         return vertexes_.size() <= 1;
     }
 
     dfs(static_cast<unsigned int>(start), visited);
 
-    // 3. Проверяем ВСЕ вершины, включая изолированные.
-    //    Любая непосещённая вершина — несоединённая.
     for (unsigned int i = 0; i < vertexes_.size(); ++i) {
         if (!visited[i]) {
             return false;
@@ -98,21 +169,28 @@ bool Graph::isNoneConnectionVertexes() {
     return true;
 }
 
-void Graph::dfs(unsigned int v, std::vector<bool>& visited) {
+void Graph::dfs(const unsigned int v, std::vector<bool>& visited) {
     visited[v] = true;
-    for (unsigned int to : adjacencyListGraph_[v]) {
-        if (!visited[to]) dfs(to, visited);
+
+    for (const unsigned int to : adjacencyListGraph_[v]) {
+        if (!visited[to]) {
+            dfs(to, visited);
+        }
     }
-    // для слабой связности ориентированного графа:
+
+    // Для ориентированного графа проверяем также входящие рёбра,
+    // так как здесь требуется слабая связность.
     for (unsigned int from = 0; from < vertexes_.size(); ++from) {
-        for (unsigned int to : adjacencyListGraph_[from]) {
-            if (to == v && !visited[from]) dfs(from, visited);
+        for (const unsigned int to : adjacencyListGraph_[from]) {
+            if (to == v && !visited[from]) {
+                dfs(from, visited);
+            }
         }
     }
 }
 
 unsigned int Graph::getCountVertex() const {
-    return vertexes_.size();
+    return static_cast<unsigned int>(vertexes_.size());
 }
 
 std::vector<unsigned int> Graph::getVertexes() const {
@@ -120,15 +198,16 @@ std::vector<unsigned int> Graph::getVertexes() const {
 }
 
 void Graph::correctGraph() {
-    // std::cout << 1 <<std::endl;
-    if (isOriented()) {
+    if (isOriented_) {
         return;
     }
-    for (auto vertex : vertexes_) {
-        for (auto u : adjacencyListGraph_[vertex]) {
-            if (std::find(adjacencyListGraph_[u].begin(), adjacencyListGraph_[u].end(), vertex) == adjacencyListGraph_[u].end()) {
-                adjacencyListGraph_[u].push_back(vertex);
-                // std::cout << u << " " << vertex << std::endl;
+
+    for (const auto vertex : vertexes_) {
+        for (const auto neighbor : adjacencyListGraph_[vertex]) {
+            if (std::find(adjacencyListGraph_[neighbor].begin(),
+                          adjacencyListGraph_[neighbor].end(), vertex) ==
+                adjacencyListGraph_[neighbor].end()) {
+                adjacencyListGraph_[neighbor].push_back(vertex);
             }
         }
     }
@@ -140,14 +219,16 @@ bool Graph::isOriented() const {
 
 unsigned int Graph::getCountInputs(const unsigned int vertex) const {
     unsigned int count = 0;
-    for (unsigned int u : vertexes_) {
-        if (std::find(adjacencyListGraph_[u].begin(), adjacencyListGraph_[u].end(), vertex) != adjacencyListGraph_[u].end()) {
-            count++;
+    for (const unsigned int from : vertexes_) {
+        if (std::find(adjacencyListGraph_[from].begin(), adjacencyListGraph_[from].end(), vertex) !=
+            adjacencyListGraph_[from].end()) {
+            ++count;
         }
     }
     return count;
 }
 
 unsigned int Graph::getCountOutputs(const unsigned int vertex) const {
-    return adjacencyListGraph_[vertex].size();
+    return static_cast<unsigned int>(adjacencyListGraph_.at(vertex).size());
 }
+

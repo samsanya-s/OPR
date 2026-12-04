@@ -7,6 +7,7 @@
 #include <vector>
 #include <iostream>
 #include <algorithm>
+
 class Graph {
 private:
     std::vector<std::vector<unsigned int>> adjacencyListGraph_;
@@ -29,12 +30,24 @@ public:
     [[nodiscard]] bool isEmpty() const;
     [[nodiscard]] std::vector<unsigned int> getVertexes() const;
     [[nodiscard]] std::vector<unsigned int> getNeighborsVertexes(unsigned int vertex) const;
-    void setAdjacencyList(const std::vector<std::vector<unsigned int>> &adjacencyList);
+
+    void setAdjacencyList(const std::vector<std::vector<unsigned int>>& adjacencyList);
     void setOriented(bool isOriented);
-    void removeEdge(unsigned int vertex1, unsigned int vertex2);
+
+    // Добавляет новую вершину и возвращает её номер.
+    unsigned int addVertex();
+
+    // Удаляет вершину и перенумеровывает все вершины с большими номерами.
+    bool removeVertex(unsigned int vertex);
+
+    // Добавляет ребро. Для неориентированного графа создаётся обратная запись.
+    bool addEdge(unsigned int from, unsigned int to);
+
+    // Удаляет ребро с учётом направленности графа.
+    bool removeEdge(unsigned int from, unsigned int to);
+
     void printGraph() const;
     void dfs(unsigned int v, std::vector<bool>& visited);
-
 };
 
 

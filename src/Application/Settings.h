@@ -12,13 +12,19 @@
 #include <iostream>
 #include <thread>
 #include <mutex>
-#include <string>
 #include <atomic>
 #include <cmath>
 #include <filesystem>
 #include <setjmp.h>
 #include <nlohmann/json.hpp>
 #include <SFML/Graphics.hpp>
+#include <utility>
+
+struct GraphFileData {
+    bool directed{};
+    std::vector<sf::Vector2f> vertices;
+    std::vector<std::pair<unsigned int, unsigned int>> edges;
+};
 
 class Settings {
 private:
@@ -30,23 +36,35 @@ public:
     Settings();
     void readSettings();
     void writeSettings();
-    sf::Color vertexColor; // black
-    sf::Color selectedVertexColor; // Yellow
-    sf::Color edgeColor; // Black
-    sf::Color selectedEdgeColor; // Yellow
-    sf::Color outlineColor; // Black
-    sf::Color vertexTextColor; // Black
-    float thicknessOutline{}; // 2
-    float radiusVertex{}; // 20
-    float arrowLength{}; // 5
+    void setFontFile(const std::string& path);
+    sf::Color vertexColor;
+    sf::Color selectedVertexColor;
+    sf::Color edgeColor;
+    sf::Color selectedEdgeColor;
+    sf::Color outlineColor;
+    sf::Color vertexTextColor;
+
+    // Цвета для интерактивных состояний редактора (не связаны с цветами анимации).
+    sf::Color hoveredVertexColor{sf::Color(70, 190, 255)};
+    sf::Color selectedStateVertexColor{sf::Color(255, 155, 55)};
+    sf::Color hoveredEdgeColor{sf::Color(70, 190, 255)};
+    sf::Color selectedStateEdgeColor{sf::Color(255, 155, 55)};
+
+    float thicknessOutline{};
+    float radiusVertex{};
+    float arrowLength{};
     float speedAnimation{};
-    unsigned int sizeVertexText{}; // 20
-    std::size_t simultaneousAnimations; // 3
+    unsigned int sizeVertexText{};
+    std::size_t simultaneousAnimations;
     sf::Font defaultFont;
 
     static sf::Color LerpColor(float animation, const sf::Color& color1, const sf::Color& color2);
     static std::string colorToString(const sf::Color& color);
     static sf::Color stringToColor(const std::string& str);
+    // Читает и проверяет версионируемый формат проекта .egraph.
+    static GraphFileData readGraphDocument(const std::string& filename);
+    // Сохраняет граф вместе с координатами вершин.
+    static void writeGraphDocument(const std::string& filename, const GraphFileData& graph);
     static std::vector<std::vector<unsigned int>> readGraphFromFile(const std::string& filename);
 };
 
