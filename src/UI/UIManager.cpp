@@ -292,7 +292,7 @@ void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const
 
 void UIManager::openSettingsDialog() {
     auto dialog = tgui::ChildWindow::create("Настройки редактора");
-    dialog->setSize(560, 760);
+    dialog->setSize(560, 800);
     dialog->setPosition({"50%", "50%"});
     dialog->setOrigin(0.5f, 0.5f);
     auto panel = tgui::Panel::create({"100%", "100%"});
