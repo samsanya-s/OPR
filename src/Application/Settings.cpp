@@ -4,6 +4,8 @@
 
 #include "Settings.h"
 
+#include <set>
+
 
 Settings::Settings() {
     readSettings();
@@ -14,6 +16,13 @@ Settings::Settings() {
     // selectedEdgeColor = sf::Color::Yellow; // Yellow
     // outlineColor = sf::Color::Black; // Black
     // vertexTextColor = sf::Color::Black; // Black
+}
+
+void Settings::setFontFile(const std::string& path) {
+    // sf::Font загружает ресурс из выбранного файла; сохраняем путь для следующих запусков.
+    sf::Font selectedFont(path);
+    defaultFont = std::move(selectedFont);
+    pathToFileFont = path;
 }
 
 void Settings::readSettings() {
@@ -51,6 +60,8 @@ void Settings::readSettings() {
             selectedStateEdgeColor = stringToColor(j.at("selectedStateEdgeColor").get<std::string>());
 
         simultaneousAnimations = j.at("simultaneousAnimations").get<std::size_t>();
+        if (j.contains("pathToGraphsDirectory")) pathToGraphsDirectory = j.at("pathToGraphsDirectory").get<std::string>();
+        if (j.contains("pathToFileFont")) pathToFileFont = j.at("pathToFileFont").get<std::string>();
     }
     catch (const std::exception& e)
     {
@@ -78,6 +89,8 @@ void Settings::writeSettings() {
     j["hoveredEdgeColor"] = colorToString(hoveredEdgeColor);
     j["selectedStateEdgeColor"] = colorToString(selectedStateEdgeColor);
     j["simultaneousAnimations"] = simultaneousAnimations;
+    j["pathToGraphsDirectory"] = pathToGraphsDirectory;
+    j["pathToFileFont"] = pathToFileFont;
 
     std::ofstream file(pathToFileSettings);
 
