@@ -11,6 +11,7 @@ public:
     ~Window();
 
     sf::Vector2f getWindowCenter() const;
+    sf::Vector2u getSize() const;
     sf::Vector2f getGraphAreaCenter() const;
     sf::FloatRect getGraphAreaRect() const;
     tgui::Gui& getGUI();
