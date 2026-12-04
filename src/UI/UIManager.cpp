@@ -1,5 +1,10 @@
 #include "UIManager.h"
 
+#include <chrono>
+#include <ctime>
+#include <iomanip>
+#include <sstream>
+
 void UIManager::create(tgui::Gui& gui)
 {
     menu = tgui::Panel::create({"250", "100%"});
@@ -39,6 +44,29 @@ void UIManager::create(tgui::Gui& gui)
     warningLabel->setPosition(20, 220);
     menu->add(warningLabel);
 
+    // Создаём нижнюю панель справа от основного меню.
+    // Проценты позволяют панели сохранять положение при изменении размера окна.
+    logPanel = tgui::Panel::create({"100%-250", "25%"});
+    logPanel->setPosition({"250", "75%"});
+    logPanel->getRenderer()->setBackgroundColor(tgui::Color(50, 50, 50));
+    gui.add(logPanel);
+
+    logTitle = tgui::Label::create("Системные сообщения");
+    logTitle->setPosition(10, 7);
+    logTitle->setSize({"100%-20", 24});
+    logTitle->getRenderer()->setTextColor(tgui::Color::White);
+    logPanel->add(logTitle);
+
+    // ListBox автоматически прокручивается к последнему добавленному сообщению.
+    logList = tgui::ListBox::create();
+    logList->setPosition(10, 35);
+    logList->setSize({"100%-20", "100%-45"});
+    logList->setAutoScroll(true);
+    logList->setTextSize(14);
+    logList->getRenderer()->setBackgroundColor(tgui::Color(35, 35, 35));
+    logList->getRenderer()->setTextColor(tgui::Color(220, 220, 220));
+    logPanel->add(logList);
+
     startAnimation->onPress([this]()
     {
         if (onStartAnimation) onStartAnimation();
@@ -69,4 +97,22 @@ bool UIManager::isDirectGraph() const {
 
 void UIManager::setWarningText(std::string text) {
     warningLabel->setText(text);
+}
+
+void UIManager::addLogMessage(const std::string& message) {
+    // Получаем текущее локальное время для временной метки записи.
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t currentTime = std::chrono::system_clock::to_time_t(now);
+    const std::tm* localTime = std::localtime(&currentTime);
+
+    std::ostringstream logEntry;
+    if (localTime != nullptr) {
+        logEntry << std::put_time(localTime, "%H:%M:%S");
+    } else {
+        // Резервная метка на случай, если библиотека времени не вернула локальное время.
+        logEntry << "??:??:??";
+    }
+
+    logEntry << " — " << message;
+    logList->addItem(logEntry.str());
 }
