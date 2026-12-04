@@ -56,6 +56,10 @@ void Application::configureUIManager() {
 
     graphRenderer_.onContextMenu = [this](const GraphRenderer::ContextTarget target,
                                           const std::string& code, const sf::Vector2f position) {
+        uiManager_.addLogMessage("Контекстное действие: " +
+            (target == GraphRenderer::ContextTarget::Empty ? "пустая область" :
+             target == GraphRenderer::ContextTarget::Vertex ? "вершина " + code : "ребро " + code),
+            "Отладка");
         uiManager_.showContextMenu(target, code, position);
     };
     uiManager_.onContextAction = [this](const std::string& action, const sf::Vector2f position) {
@@ -187,7 +191,7 @@ void Application::rebuildRendererEdges(const std::vector<sf::Vector2f>& position
 void Application::startAnimation() {
     if (currentGraph_.isEmpty()) {
         uiManager_.setWarningText("Выбранный граф пуст");
-        uiManager_.addLogMessage("Эйлеров цикл не найден: выбранный граф пуст.");
+        uiManager_.addLogMessage("Эйлеров цикл не найден: выбранный граф пуст.", "Предупреждение");
         return;
     }
 
@@ -197,7 +201,7 @@ void Application::startAnimation() {
         graphRenderer_.startAnimation(ec.mainCycle());
     } else {
         uiManager_.setWarningText("Эйлеров цикл не найден в данном графе");
-        uiManager_.addLogMessage("Эйлеров цикл не найден.");
+        uiManager_.addLogMessage("Эйлеров цикл не найден.", "Предупреждение");
     }
 }
 
