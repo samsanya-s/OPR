@@ -1,14 +1,18 @@
 {
-    "arrowLength": 15.0,
+    "arrowLength": 15,
     "edgeColor": "#000000FF",
     "outlineColor": "#000000FF",
-    "radiusVertex": 20.0,
+    "radiusVertex": 20,
     "selectedEdgeColor": "#FFFF00FF",
     "selectedVertexColor": "#FFFF00FF",
     "simultaneousAnimations": 3,
     "sizeVertexText": 20,
-    "speedAnimation": 100.0,
-    "thicknessOutline": 2.0,
+    "speedAnimation": 100,
+    "thicknessOutline": 2,
     "vertexColor": "#FFFFFFFF",
-    "vertexTextColor": "#000000FF"
+    "vertexTextColor": "#000000FF",
+    "hoveredVertexColor": "#46BEFFFF",
+    "selectedStateVertexColor": "#FF9B37FF",
+    "hoveredEdgeColor": "#46BEFFFF",
+    "selectedStateEdgeColor": "#FF9B37FF"
 }
