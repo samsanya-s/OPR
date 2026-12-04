@@ -208,17 +208,17 @@ void UIManager::showInfo() {
     gui_->add(box);
 }
 
-void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const std::string& code) {
+void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const std::string& code, const sf::Vector2f worldPosition) {
     if (target == GraphRenderer::ContextTarget::Empty) {
         auto box = tgui::MessageBox::create("Пустая область", "Создать вершину в этой точке?", {"Создать вершину", "Отмена"});
-        box->onButtonPress([this](const tgui::String& button) {
-            if (button == "Создать вершину" && onContextAction) onContextAction("create_vertex");
+        box->onButtonPress([this, worldPosition](const tgui::String& button) {
+            if (button == "Создать вершину" && onContextAction) onContextAction("create_vertex", worldPosition);
         });
         gui_->add(box);
     } else if (target == GraphRenderer::ContextTarget::Edge) {
         auto box = tgui::MessageBox::create("Ребро", "Удалить выбранное ребро?", {"Удалить ребро", "Отмена"});
         box->onButtonPress([this, code](const tgui::String& button) {
-            if (button == "Удалить ребро" && onContextAction) onContextAction("delete_edge:" + code);
+            if (button == "Удалить ребро" && onContextAction) onContextAction("delete_edge:" + code, worldPosition);
         });
         gui_->add(box);
     } else {
@@ -227,8 +227,8 @@ void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const
         });
         box->onButtonPress([this, code](const tgui::String& button) {
             if (!onContextAction) return;
-            if (button == "Удалить вершину") onContextAction("delete_vertex:" + code);
-            if (button == "Добавить ребро") onContextAction("add_edge:" + code);
+            if (button == "Удалить вершину") onContextAction("delete_vertex:" + code, worldPosition);
+            if (button == "Добавить ребро") onContextAction("add_edge:" + code, worldPosition);
         });
         gui_->add(box);
     }
@@ -247,8 +247,8 @@ void UIManager::openSettingsDialog() {
     panel->add(title);
 
     float y = 48;
-    const auto addSlider = [&](const std::string& label, float minValue, float maxValue,
-                               float value, const std::function<void(float)>& setter) mutable {
+    auto addSlider = [&](const std::string& label, float minValue, float maxValue,
+                         float value, const std::function<void(float)>& setter) {
         auto text = tgui::Label::create(label);
         text->setPosition(16, y);
         text->setSize(210, 24);
@@ -270,7 +270,7 @@ void UIManager::openSettingsDialog() {
     addSlider("Одновременные анимации", 1, 10, static_cast<float>(settings_->simultaneousAnimations),
               [this](float v) { settings_->simultaneousAnimations = static_cast<std::size_t>(v); });
 
-    const auto addColorButton = [&](const std::string& label, sf::Color& color) mutable {
+    auto addColorButton = [&](const std::string& label, sf::Color& color) {
         auto button = tgui::Button::create(label + "  " + Settings::colorToString(color));
         button->setPosition(16, y);
         button->setSize(474, 30);
@@ -324,6 +324,10 @@ void UIManager::chooseColor(const std::string& settingName, sf::Color& color) {
         color = sf::Color(selected.getRed(), selected.getGreen(), selected.getBlue(), selected.getAlpha());
     });
     gui_->add(picker);
+}
+
+void UIManager::setDirectedGraph(const bool directed) {
+    directedCheckBox->setChecked(directed);
 }
 
 void UIManager::setWarningText(std::string text) {
