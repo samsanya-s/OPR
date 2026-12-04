@@ -20,9 +20,10 @@ Settings::Settings() {
 }
 
 void Settings::setFontFile(const std::string& path) {
-    // sf::Font загружает ресурс из выбранного файла; сохраняем путь для следующих запусков.
-    sf::Font selectedFont(path);
-    defaultFont = std::move(selectedFont);
+    // Загружаем выбранный шрифт в существующий ресурс и сохраняем путь для следующих запусков.
+    if (!defaultFont.openFromFile(path)) {
+        throw std::runtime_error("Не удалось открыть файл шрифта: " + path);
+    }
     pathToFileFont = path;
 }
 
