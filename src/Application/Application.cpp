@@ -54,14 +54,20 @@ void Application::startAnimation() {
 
     if (currentGraph_.isEmpty()) {
         uiManager_.setWarningText("Выбранный граф пуст");
+        // Пустой граф также не может запустить анимацию эйлерова цикла.
+        uiManager_.addLogMessage("Эйлеров цикл не найден: выбранный граф пуст.");
         return;
     }
     EulerianCycle ec = EulerianCycle(currentGraph_);
     if (ec.hasEulerianCycle()) {
+        // Записываем событие только после успешной проверки существования цикла.
+        uiManager_.addLogMessage("Эйлеров цикл найден. Запускается анимация.");
         graphRenderer_.startAnimation(ec.mainCycle());
     }
     else {
         uiManager_.setWarningText("Эйлеров цикл не найден в данном графе");
+        // Фиксируем отрицательный результат алгоритма в системном журнале.
+        uiManager_.addLogMessage("Эйлеров цикл не найден.");
     }
 }
 
