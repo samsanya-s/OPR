@@ -205,6 +205,8 @@ void UIManager::openFileDialog(const bool save) {
         save ? "Сохранить граф" : "Открыть граф",
         save ? "Сохранить" : "Открыть"
     );
+    dialog->setPosition({"50%", "50%"});
+    dialog->setOrigin(0.5f, 0.5f);
     dialog->setPath(defaultDirectory_);
     dialog->setFileTypeFilters({{"Файлы графов (*.egraph)", {"*.egraph"}}});
     dialog->setFileMustExist(!save);
@@ -340,6 +342,8 @@ void UIManager::openSettingsDialog() {
     pathButton->setSize(474, 32);
     pathButton->onPress([this, pathButton]() {
         auto picker = tgui::FileDialog::create("Папка графов", "Выбрать");
+        picker->setPosition({"50%", "50%"});
+        picker->setOrigin(0.5f, 0.5f);
         picker->setSelectingDirectory(true);
         picker->setPath(defaultDirectory_);
         picker->onFileSelect([this, picker, pathButton]() {
@@ -358,6 +362,8 @@ void UIManager::openSettingsDialog() {
     fontButton->setSize(474, 30);
     fontButton->onPress([this]() {
         auto picker = tgui::FileDialog::create("Файл шрифта", "Выбрать");
+        picker->setPosition({"50%", "50%"});
+        picker->setOrigin(0.5f, 0.5f);
         picker->setPath(defaultDirectory_);
         picker->setFileTypeFilters({{"Шрифты TrueType (*.ttf)", {"*.ttf"}}});
         picker->onFileSelect([this, picker]() {
@@ -386,6 +392,8 @@ void UIManager::openSettingsDialog() {
 
 void UIManager::chooseColor(const std::string& settingName, sf::Color& color) {
     auto picker = tgui::ColorPicker::create("Выбор цвета: " + settingName);
+    picker->setPosition({"50%", "50%"});
+    picker->setOrigin(0.5f, 0.5f);
     picker->setColor({color.r, color.g, color.b, color.a});
     picker->onOkPress([&color](const tgui::Color& selected) {
         color = sf::Color(selected.getRed(), selected.getGreen(), selected.getBlue(), selected.getAlpha());
