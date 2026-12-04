@@ -116,5 +116,12 @@ void UIManager::addLogMessage(const std::string& message) {
     }
 
     logEntry << " — " << message;
+
+    // При заполнении журнала удаляем самую старую запись перед добавлением новой.
+    constexpr std::size_t maxLogEntries = 100;
+    if (logList->getItemCount() >= maxLogEntries) {
+        logList->removeItemByIndex(0);
+    }
+
     logList->addItem(logEntry.str());
 }
