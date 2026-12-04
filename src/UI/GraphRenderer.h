@@ -80,6 +80,7 @@ private:
     sf::Vector2f dragOffset_{};
     std::string draggedVertexCode_;
     std::string pendingEdgeStart_;
+    sf::Vector2f currentMouseWorld_{};
     bool isDirectedGraph_{};
 
     void updateAnimation(float dt);
