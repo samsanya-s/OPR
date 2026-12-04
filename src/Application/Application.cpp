@@ -56,10 +56,10 @@ void Application::configureUIManager() {
 
     graphRenderer_.onContextMenu = [this](const GraphRenderer::ContextTarget target,
                                           const std::string& code, const sf::Vector2f position) {
-        uiManager_.addLogMessage("Контекстное действие: " +
-            (target == GraphRenderer::ContextTarget::Empty ? "пустая область" :
-             target == GraphRenderer::ContextTarget::Vertex ? "вершина " + code : "ребро " + code),
-            "Отладка");
+        std::string targetDescription = "пустая область";
+        if (target == GraphRenderer::ContextTarget::Vertex) targetDescription = "вершина " + code;
+        if (target == GraphRenderer::ContextTarget::Edge) targetDescription = "ребро " + code;
+        uiManager_.addLogMessage("Контекстное действие: " + targetDescription, "Отладка");
         uiManager_.showContextMenu(target, code, position);
     };
     uiManager_.onContextAction = [this](const std::string& action, const sf::Vector2f position) {
