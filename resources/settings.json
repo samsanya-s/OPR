@@ -1,0 +1,14 @@
+{
+    "arrowLength": 15.0,
+    "edgeColor": "#000000FF",
+    "outlineColor": "#000000FF",
+    "radiusVertex": 20.0,
+    "selectedEdgeColor": "#FFFF00FF",
+    "selectedVertexColor": "#FFFF00FF",
+    "simultaneousAnimations": 3,
+    "sizeVertexText": 20,
+    "speedAnimation": 100.0,
+    "thicknessOutline": 2.0,
+    "vertexColor": "#FFFFFFFF",
+    "vertexTextColor": "#000000FF"
+}
