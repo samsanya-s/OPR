@@ -57,14 +57,13 @@ void Window::processEvents(GraphRenderer& graphRenderer) {
 
         // Не передаём графическому редактору клики, уже обработанные TGUI.
         // Иначе нажатие по пункту контекстного меню одновременно меняет сам граф.
-        const bool isMouseEvent =
-            event->is<sf::Event::MouseButtonPressed>() ||
-            event->is<sf::Event::MouseButtonReleased>() ||
-            event->is<sf::Event::MouseMoved>();
+        const bool isMousePress = event->is<sf::Event::MouseButtonPressed>();
 
-        // TGUI может помечать обычные нажатия клавиш обработанными для навигации.
-        // Клавиатурные события всё равно передаём GraphRenderer (стрелки двигают холст).
-        if (!handledByGui || !isMouseEvent) {
+        // Блокируем только нажатия мыши, обработанные интерфейсом, чтобы клик по пункту
+        // контекстного меню не менял граф. Перемещения и отпускания продолжают поступать
+        // в GraphRenderer: иначе перетаскивание вершины могло бы "залипнуть" при выходе
+        // курсора за пределы холста. Клавиши-стрелки также остаются доступны камере.
+        if (!handledByGui || !isMousePress) {
             graphRenderer.handleEvent(event.value(), m_window);
         }
     }
