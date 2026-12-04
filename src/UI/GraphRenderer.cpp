@@ -79,6 +79,25 @@ GraphRenderer::EditMode GraphRenderer::getEditMode() const {
 
 void GraphRenderer::setDirectedGraph(const bool isDirected) {
     isDirectedGraph_ = isDirected;
+    // Направление стрелок обновляется сразу, без повторной загрузки графа.
+    for (auto& edge : edges_) {
+        edge.isDirected = isDirected;
+    }
+}
+
+void GraphRenderer::beginEdgeFrom(const std::string& vertexCode) {
+    if (findVertexByCode(vertexCode) == nullptr) return;
+    editMode_ = EditMode::AddEdge;
+    pendingEdgeStart_ = vertexCode;
+    clearSelection();
+    if (Vertex* start = findVertexByCode(vertexCode)) start->selected = true;
+}
+
+std::vector<sf::Vector2f> GraphRenderer::getVertexPositions() const {
+    std::vector<sf::Vector2f> positions;
+    positions.reserve(vertexes_.size());
+    for (const auto& vertex : vertexes_) positions.push_back(vertex.position);
+    return positions;
 }
 
 bool GraphRenderer::isInsideCanvas(const sf::Vector2i pixel) const {
@@ -259,9 +278,25 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
             return;
         }
 
-        // Правая или средняя кнопка всегда перетаскивает область графа.
-        if (mousePressed->button == sf::Mouse::Button::Right ||
-            mousePressed->button == sf::Mouse::Button::Middle) {
+        const sf::Vector2f worldPosition = window.mapPixelToCoords(pixel, graphView_);
+
+        // В режиме выбора правая кнопка открывает контекстные действия,
+        // а средняя кнопка по-прежнему перемещает холст.
+        if (mousePressed->button == sf::Mouse::Button::Right &&
+            editMode_ == EditMode::Select) {
+            if (Vertex* vertex = findVertexAt(worldPosition)) {
+                onContextMenu && onContextMenu(ContextTarget::Vertex, vertex->code, worldPosition);
+            } else if (Edge* edge = findEdgeAt(worldPosition)) {
+                onContextMenu && onContextMenu(ContextTarget::Edge, edge->code, worldPosition);
+            } else {
+                onContextMenu && onContextMenu(ContextTarget::Empty, "", worldPosition);
+            }
+            return;
+        }
+
+        if (mousePressed->button == sf::Mouse::Button::Middle ||
+            (mousePressed->button == sf::Mouse::Button::Right &&
+             editMode_ != EditMode::Select)) {
             isPanning_ = true;
             panMoved_ = false;
             panButton_ = mousePressed->button;
@@ -272,8 +307,6 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
         if (mousePressed->button != sf::Mouse::Button::Left) {
             return;
         }
-
-        const sf::Vector2f worldPosition = window.mapPixelToCoords(pixel, graphView_);
 
         if (editMode_ == EditMode::AddVertex) {
             // Не создаём новую вершину поверх уже существующей.
@@ -369,6 +402,9 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
 
     if (const auto* mouseMoved = event.getIf<sf::Event::MouseMoved>()) {
         const sf::Vector2i pixel = mouseMoved->position;
+        if (isInsideCanvas(pixel)) {
+            currentMouseWorld_ = window.mapPixelToCoords(pixel, graphView_);
+        }
 
         if (isDraggingVertex_) {
             // Ограничиваем указатель холстом, чтобы вершину нельзя было спрятать под панелью.
@@ -439,6 +475,37 @@ void GraphRenderer::render(sf::RenderWindow& window) {
     }
     for (const auto& vertex : vertexes_) {
         drawVertex(vertex, window);
+    }
+
+    // Пока выбирается вторая вершина, показываем ребро от первой вершины до курсора.
+    if (editMode_ == EditMode::AddEdge && !pendingEdgeStart_.empty()) {
+        if (const Vertex* startVertex = findVertexByCode(pendingEdgeStart_)) {
+            sf::Vector2f direction = currentMouseWorld_ - startVertex->position;
+            const float length = std::sqrt(direction.x * direction.x + direction.y * direction.y);
+            if (length > 1.0f) {
+                direction /= length;
+                const sf::Vector2f begin = startVertex->position + direction * settings_.radiusVertex;
+                const sf::Vector2f finish = currentMouseWorld_;
+                const sf::Color previewColor(100, 210, 255);
+                const sf::Vertex preview[] = {{begin, previewColor}, {finish, previewColor}};
+                window.draw(preview, 2, sf::PrimitiveType::Lines);
+
+                if (isDirectedGraph_) {
+                    const float angle = std::atan2(direction.y, direction.x);
+                    sf::ConvexShape arrow;
+                    arrow.setPointCount(3);
+                    arrow.setPoint(0, finish);
+                    arrow.setPoint(1, finish + sf::Vector2f{
+                        settings_.arrowLength * std::cos(angle + 2.6f),
+                        settings_.arrowLength * std::sin(angle + 2.6f)});
+                    arrow.setPoint(2, finish + sf::Vector2f{
+                        settings_.arrowLength * std::cos(angle - 2.6f),
+                        settings_.arrowLength * std::sin(angle - 2.6f)});
+                    arrow.setFillColor(previewColor);
+                    window.draw(arrow);
+                }
+            }
+        }
     }
 
     // Возвращаем исходную камеру перед отрисовкой TGUI.
@@ -588,6 +655,8 @@ bool GraphRenderer::deleteSelected() {
 }
 
 void GraphRenderer::startAnimation(const std::vector<unsigned int>& animation) {
+    // Перед запуском алгоритма снимаем пользовательское выделение.
+    clearSelection();
     stopAnimation();
 
     if (animation.empty()) {
