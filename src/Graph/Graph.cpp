@@ -20,6 +20,12 @@ void Graph::setAdjacencyList(const std::vector<std::vector<unsigned int>>& adjac
 
 void Graph::setOriented(const bool isOriented) {
     isOriented_ = isOriented;
+
+    // При переключении в неориентированный режим дополняем отсутствующие обратные связи.
+    // При обратном переключении существующие пары сохраняются как две направленные дуги.
+    if (!isOriented_) {
+        correctGraph();
+    }
 }
 
 bool Graph::isEmpty() const {
