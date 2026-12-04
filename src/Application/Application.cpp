@@ -7,95 +7,112 @@
 #include <algorithm>
 #include <exception>
 #include <set>
+#include <filesystem>
+#include <nlohmann/json.hpp>
 
 Application::Application() : graphRenderer_(settings_), uiManager_(),
                              window_(settings_) {
     settings_ = Settings();
-    uiManager_.create(window_.getGUI());
+    uiManager_.create(window_.getGUI(), settings_);
     graphRenderer_.setCanvasRect(window_.getGraphAreaRect(), window_.getSize());
     configureUIManager();
 }
 
 void Application::configureUIManager() {
+    uiManager_.setDefaultDirectory(settings_.pathToGraphsDirectory);
+
     uiManager_.onStartAnimation = [this]() {
         uiManager_.setWarningText("");
         startAnimation();
     };
-
-    uiManager_.onLoadGraph = [this]() {
-        uiManager_.setWarningText("");
-        loadGraph();
-    };
-
-    uiManager_.onSelectMode = [this]() {
-        graphRenderer_.setEditMode(GraphRenderer::EditMode::Select);
-        uiManager_.addLogMessage("Включён режим выбора и перемещения.");
-    };
-
-    uiManager_.onAddVertexMode = [this]() {
-        graphRenderer_.setEditMode(GraphRenderer::EditMode::AddVertex);
-        uiManager_.addLogMessage("Режим добавления вершин: нажмите на свободное место холста.");
-    };
-
-    uiManager_.onAddEdgeMode = [this]() {
-        graphRenderer_.setEditMode(GraphRenderer::EditMode::AddEdge);
-        uiManager_.addLogMessage("Режим добавления ребра: выберите начальную и конечную вершины.");
-    };
-
-    uiManager_.onDeleteSelected = [this]() {
-        if (graphRenderer_.deleteSelected()) {
-            // Подробное сообщение об удалённой вершине или ребре добавляется колбэком модели.
-            uiManager_.setWarningText("");
-        } else {
-            uiManager_.setWarningText("Сначала выберите вершину или ребро");
-            uiManager_.addLogMessage("Удаление не выполнено: элемент не выбран.");
-        }
-    };
-
     uiManager_.onCenterGraph = [this]() {
         graphRenderer_.centerGraph();
         uiManager_.addLogMessage("Область графа отцентрирована.");
     };
+    uiManager_.onDeleteSelected = [this]() {
+        if (graphRenderer_.deleteSelected()) uiManager_.setWarningText("");
+        else uiManager_.addLogMessage("Удаление не выполнено: элемент не выбран.", "Предупреждение");
+    };
+    uiManager_.onModeChanged = [this](const GraphRenderer::EditMode mode) {
+        graphRenderer_.setEditMode(mode);
+        uiManager_.addLogMessage(mode == GraphRenderer::EditMode::Select ? "Режим выбора включён." :
+            mode == GraphRenderer::EditMode::AddVertex ? "Режим добавления вершин включён." :
+            "Режим добавления рёбер включён.");
+    };
+    uiManager_.onDirectedChanged = [this](const bool directed) {
+        // Изменяем именно модель, затем пересобираем отображение, не требуя повторной загрузки.
+        const auto positions = graphRenderer_.getVertexPositions();
+        currentGraph_.setOriented(directed);
+        rebuildRendererEdges(positions);
+        uiManager_.addLogMessage(directed ? "Граф переключён в ориентированный режим." :
+                                             "Граф переключён в неориентированный режим.");
+    };
+    uiManager_.onLoadGraphFile = [this](const std::string& path) { loadGraphFile(path); };
+    uiManager_.onSaveGraphFile = [this](const std::string& path) { saveGraphFile(path); };
+    uiManager_.onDirectoryChanged = [this](const std::string& path) {
+        settings_.pathToGraphsDirectory = path;
+        settings_.writeSettings();
+    };
 
-    // Синхронизируем интерактивные изменения рендерера с моделью,
-    // которая используется алгоритмом поиска эйлерова цикла.
+    graphRenderer_.onContextMenu = [this](const GraphRenderer::ContextTarget target,
+                                          const std::string& code, const sf::Vector2f position) {
+        uiManager_.showContextMenu(target, code, position);
+    };
+    uiManager_.onContextAction = [this](const std::string& action, const sf::Vector2f position) {
+        const auto separator = action.find(':');
+        const std::string command = action.substr(0, separator);
+        const std::string code = separator == std::string::npos ? "" : action.substr(separator + 1);
+
+        if (command == "create_vertex") {
+            const unsigned int id = currentGraph_.addVertex();
+            graphRenderer_.addVertex(position, std::to_string(id));
+            uiManager_.addLogMessage("Добавлена вершина " + std::to_string(id) + ".");
+        } else if (command == "delete_vertex") {
+            const unsigned int id = static_cast<unsigned int>(std::stoul(code));
+            if (graphRenderer_.findVertexByCode(code)) {
+                graphRenderer_.deleteVertex(code);
+                currentGraph_.removeVertex(id);
+                uiManager_.addLogMessage("Удалена вершина " + std::to_string(id) +
+                                         " и все связанные с ней рёбра.");
+            }
+        } else if (command == "delete_edge") {
+            const auto arrow = code.find("->");
+            if (arrow != std::string::npos) {
+                const unsigned int from = static_cast<unsigned int>(std::stoul(code.substr(0, arrow)));
+                const unsigned int to = static_cast<unsigned int>(std::stoul(code.substr(arrow + 2)));
+                graphRenderer_.deleteEdge(code);
+                currentGraph_.removeEdge(from, to);
+                uiManager_.addLogMessage("Ребро удалено.");
+            }
+        } else if (command == "add_edge") {
+            graphRenderer_.beginEdgeFrom(code);
+            uiManager_.setEditMode(GraphRenderer::EditMode::AddEdge);
+        }
+    };
+
     graphRenderer_.onVertexAdded = [this](const unsigned int id) {
         const unsigned int actualId = currentGraph_.addVertex();
         if (actualId != id) {
-            uiManager_.addLogMessage("Предупреждение: номера вершин модели и отображения различаются.");
+            uiManager_.addLogMessage("Несовпадение идентификаторов модели и отображения.", "Ошибка");
         }
         uiManager_.addLogMessage("Добавлена вершина " + std::to_string(id) + ".");
     };
-
     graphRenderer_.onVertexRemoved = [this](const unsigned int id) {
         currentGraph_.removeVertex(id);
-        uiManager_.addLogMessage("Удалена вершина " + std::to_string(id) + ".");
+        uiManager_.addLogMessage("Удалена вершина " + std::to_string(id) + " вместе со связанными рёбрами.");
     };
-
     graphRenderer_.onEdgeAdded = [this](const unsigned int from, const unsigned int to) {
         if (currentGraph_.addEdge(from, to)) {
             uiManager_.addLogMessage("Добавлено ребро " + std::to_string(from) +
-                                     (currentGraph_.isOriented() ? " -> " : " — ") +
-                                     std::to_string(to) + ".");
+                (currentGraph_.isOriented() ? " → " : " — ") + std::to_string(to) + ".");
         }
     };
-
     graphRenderer_.onEdgeRemoved = [this](const unsigned int from, const unsigned int to) {
         if (currentGraph_.removeEdge(from, to)) {
-            uiManager_.addLogMessage("Удалено ребро " + std::to_string(from) +
-                                     (currentGraph_.isOriented() ? " -> " : " — ") +
+            uiManager_.addLogMessage("Удалено ребро " + std::to_string(from) + " — " +
                                      std::to_string(to) + ".");
         }
     };
-
-    std::vector<std::string> graphFiles;
-    for (const auto& entry : std::filesystem::directory_iterator(settings_.pathToGraphsDirectory)) {
-        if (entry.is_regular_file()) {
-            graphFiles.push_back(entry.path().filename().string());
-        }
-    }
-    std::sort(graphFiles.begin(), graphFiles.end());
-    uiManager_.setSelectGraphs(graphFiles);
 }
 
 void Application::run() {
@@ -131,6 +148,64 @@ void Application::loadGraph() {
     } catch (const std::exception& error) {
         uiManager_.setWarningText("Не удалось загрузить граф");
         uiManager_.addLogMessage("Ошибка загрузки графа: " + std::string(error.what()));
+    }
+}
+
+void Application::loadGraphFile(const std::string& path) {
+    try {
+        // Читаем и валидируем документ до очистки текущего графа.
+        const GraphFileData document = Settings::readGraphDocument(path);
+        std::vector<std::vector<unsigned int>> adjacency(document.vertices.size());
+        for (const auto& edge : document.edges) adjacency.at(edge.first).push_back(edge.second);
+
+        currentGraph_.setOriented(document.directed);
+        currentGraph_.setAdjacencyList(adjacency);
+        rebuildRendererEdges(document.vertices);
+        graphRenderer_.centerGraph();
+        uiManager_.setDirectedGraph(document.directed);
+        uiManager_.setWarningText("");
+        uiManager_.addLogMessage("Граф загружен из файла «" +
+            std::filesystem::path(path).filename().string() + "».");
+    } catch (const std::exception& error) {
+        uiManager_.addLogMessage("Не удалось загрузить граф: " + std::string(error.what()), "Ошибка");
+        uiManager_.setWarningText("Ошибка загрузки файла");
+    }
+}
+
+void Application::saveGraphFile(const std::string& path) {
+    try {
+        GraphFileData document;
+        document.directed = currentGraph_.isOriented();
+        document.vertices = graphRenderer_.getVertexPositions();
+        const auto adjacency = currentGraph_.getAdjacencyList();
+        for (unsigned int from = 0; from < adjacency.size(); ++from) {
+            for (const unsigned int to : adjacency[from]) {
+                if (document.directed || from < to) document.edges.emplace_back(from, to);
+            }
+        }
+        Settings::writeGraphDocument(path, document);
+        uiManager_.addLogMessage("Граф сохранён в «" +
+            std::filesystem::path(path).filename().string() + "».");
+    } catch (const std::exception& error) {
+        uiManager_.addLogMessage("Не удалось сохранить граф: " + std::string(error.what()), "Ошибка");
+    }
+}
+
+void Application::rebuildRendererEdges(const std::vector<sf::Vector2f>& positions) {
+    graphRenderer_.Clear();
+    graphRenderer_.setDirectedGraph(currentGraph_.isOriented());
+
+    for (unsigned int id = 0; id < positions.size(); ++id) {
+        graphRenderer_.addVertex(positions[id], std::to_string(id));
+    }
+
+    const auto adjacency = currentGraph_.getAdjacencyList();
+    for (unsigned int from = 0; from < adjacency.size(); ++from) {
+        for (const unsigned int to : adjacency[from]) {
+            if (!currentGraph_.isOriented() && from > to) continue;
+            graphRenderer_.addEdge(positions.at(from), positions.at(to),
+                std::to_string(from) + "->" + std::to_string(to), currentGraph_.isOriented());
+        }
     }
 }
 
