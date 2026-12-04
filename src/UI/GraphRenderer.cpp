@@ -607,6 +607,16 @@ void GraphRenderer::startAnimation(const std::vector<unsigned int>& animation) {
 void GraphRenderer::stopAnimation() {
     isAnimated_ = false;
     animation_.clear();
+
+    // Сбрасываем состояние анимации всех элементов, чтобы после остановки
+    // не оставались частично подсвеченные вершины или рёбра.
+    for (auto& vertex : vertexes_) {
+        vertex.resetAnimation();
+    }
+    for (auto& edge : edges_) {
+        edge.resetAnimation();
+    }
+
     nextAnimation_ = 0;
     nextAnimationPhase_ = 0.0f;
     reachedEnd_.clear();
