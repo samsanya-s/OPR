@@ -569,6 +569,7 @@ void GraphRenderer::deleteEdge(const std::string& code) {
     stopAnimation();
     edges_.erase(std::remove_if(edges_.begin(), edges_.end(),
         [&](const Edge& edge) { return edge.code == code; }), edges_.end());
+    clearSelection();
 }
 
 void GraphRenderer::renumberAfterVertexRemoval(const unsigned int removedVertex) {
@@ -619,6 +620,7 @@ void GraphRenderer::deleteVertex(const std::string& code) {
     renumberAfterVertexRemoval(removedVertex);
     pendingEdgeStart_.clear();
     draggedVertexCode_.clear();
+    clearSelection();
 }
 
 bool GraphRenderer::deleteSelected() {
