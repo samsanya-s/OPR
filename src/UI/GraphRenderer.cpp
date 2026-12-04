@@ -276,6 +276,11 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
         const sf::Vector2f worldPosition = window.mapPixelToCoords(pixel, graphView_);
 
         if (editMode_ == EditMode::AddVertex) {
+            // Не создаём новую вершину поверх уже существующей.
+            if (findVertexAt(worldPosition) != nullptr) {
+                return;
+            }
+
             // В режиме добавления щелчок по пустому месту создаёт новую вершину.
             const unsigned int id = static_cast<unsigned int>(vertexes_.size());
             addVertex(worldPosition, std::to_string(id));
