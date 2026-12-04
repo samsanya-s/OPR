@@ -62,6 +62,7 @@ private:
     std::string contextCode_;
     sf::Vector2f contextWorldPosition_{};
     bool updatingModeButtons_{};
+    GraphRenderer::EditMode currentEditMode_{GraphRenderer::EditMode::Select};
 
     struct LogEntry { std::string text; std::string type; };
     std::vector<LogEntry> logEntries_;
