@@ -180,7 +180,7 @@ void UIManager::openFileDialog(const bool save) {
     dialog->onFileSelect([this, dialog, save]() {
         const auto& paths = dialog->getSelectedPaths();
         if (paths.empty()) return;
-        std::string path = paths.front().asString();
+        std::string path = std::string(paths.front().asString());
         if (save && std::filesystem::path(path).extension() != ".egraph") path += ".egraph";
         if (save) {
             if (onSaveGraphFile) onSaveGraphFile(path);
@@ -302,7 +302,7 @@ void UIManager::openSettingsDialog() {
         picker->setPath(defaultDirectory_);
         picker->onFileSelect([this, picker, pathButton]() {
             if (picker->getSelectedPaths().empty()) return;
-            defaultDirectory_ = picker->getSelectedPaths().front().asString();
+            defaultDirectory_ = std::string(picker->getSelectedPaths().front().asString());
             settings_->pathToGraphsDirectory = defaultDirectory_;
             pathButton->setText("Папка графов: " + defaultDirectory_);
             if (onDirectoryChanged) onDirectoryChanged(defaultDirectory_);
@@ -321,7 +321,7 @@ void UIManager::openSettingsDialog() {
         picker->onFileSelect([this, picker]() {
             if (picker->getSelectedPaths().empty()) return;
             try {
-                settings_->setFontFile(picker->getSelectedPaths().front().asString());
+                settings_->setFontFile(std::string(picker->getSelectedPaths().front().asString()));
                 addLogMessage("Шрифт обновлён.", "Информация");
             } catch (const std::exception& error) {
                 addLogMessage("Не удалось загрузить шрифт: " + std::string(error.what()), "Ошибка");
