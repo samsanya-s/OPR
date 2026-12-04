@@ -12,7 +12,6 @@
 #include <iostream>
 #include <thread>
 #include <mutex>
-#include <string>
 #include <atomic>
 #include <cmath>
 #include <filesystem>
@@ -30,18 +29,25 @@ public:
     Settings();
     void readSettings();
     void writeSettings();
-    sf::Color vertexColor; // black
-    sf::Color selectedVertexColor; // Yellow
-    sf::Color edgeColor; // Black
-    sf::Color selectedEdgeColor; // Yellow
-    sf::Color outlineColor; // Black
-    sf::Color vertexTextColor; // Black
-    float thicknessOutline{}; // 2
-    float radiusVertex{}; // 20
-    float arrowLength{}; // 5
+    sf::Color vertexColor;
+    sf::Color selectedVertexColor;
+    sf::Color edgeColor;
+    sf::Color selectedEdgeColor;
+    sf::Color outlineColor;
+    sf::Color vertexTextColor;
+
+    // Цвета для интерактивных состояний редактора (не связаны с цветами анимации).
+    sf::Color hoveredVertexColor{sf::Color(70, 190, 255)};
+    sf::Color selectedStateVertexColor{sf::Color(255, 155, 55)};
+    sf::Color hoveredEdgeColor{sf::Color(70, 190, 255)};
+    sf::Color selectedStateEdgeColor{sf::Color(255, 155, 55)};
+
+    float thicknessOutline{};
+    float radiusVertex{};
+    float arrowLength{};
     float speedAnimation{};
-    unsigned int sizeVertexText{}; // 20
-    std::size_t simultaneousAnimations; // 3
+    unsigned int sizeVertexText{};
+    std::size_t simultaneousAnimations;
     sf::Font defaultFont;
 
     static sf::Color LerpColor(float animation, const sf::Color& color1, const sf::Color& color2);
