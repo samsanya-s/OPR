@@ -188,6 +188,8 @@ void UIManager::openFileDialog(const bool save) {
             if (onLoadGraphFile) onLoadGraphFile(path);
         }
         defaultDirectory_ = std::filesystem::path(path).parent_path().string();
+        settings_->pathToGraphsDirectory = defaultDirectory_;
+        if (onDirectoryChanged) onDirectoryChanged(defaultDirectory_);
     });
     gui_->add(dialog);
 }
@@ -274,7 +276,8 @@ void UIManager::openSettingsDialog() {
         auto button = tgui::Button::create(label + "  " + Settings::colorToString(color));
         button->setPosition(16, y);
         button->setSize(474, 30);
-        button->onPress([this, label, &color, button]() { chooseColor(label, color); });
+        sf::Color* colorValue = &color;
+        button->onPress([this, label, colorValue]() { chooseColor(label, *colorValue); });
         panel->add(button);
         y += 35;
     };
@@ -349,7 +352,12 @@ void UIManager::chooseColor(const std::string& settingName, sf::Color& color) {
 }
 
 void UIManager::setDirectedGraph(const bool directed) {
+    // Не вызываем обработчик пользовательского переключения при загрузке файла.
+    directedCheckBox->onCheck.setEnabled(false);
+    directedCheckBox->onUncheck.setEnabled(false);
     directedCheckBox->setChecked(directed);
+    directedCheckBox->onCheck.setEnabled(true);
+    directedCheckBox->onUncheck.setEnabled(true);
 }
 
 void UIManager::setWarningText(std::string text) {
