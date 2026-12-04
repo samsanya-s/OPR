@@ -69,7 +69,8 @@ void Application::configureUIManager() {
             uiManager_.addLogMessage("Добавлена вершина " + std::to_string(id) + ".");
         } else if (command == "delete_vertex") {
             const unsigned int id = static_cast<unsigned int>(std::stoul(code));
-            if (graphRenderer_.findVertexByCode(code)) {
+            if (id < currentGraph_.getCountVertex()) {
+                // Удаление в визуальной модели каскадно удаляет все инцидентные рёбра.
                 graphRenderer_.deleteVertex(code);
                 currentGraph_.removeVertex(id);
                 uiManager_.addLogMessage("Удалена вершина " + std::to_string(id) +
@@ -85,8 +86,8 @@ void Application::configureUIManager() {
                 uiManager_.addLogMessage("Ребро удалено.");
             }
         } else if (command == "add_edge") {
-            graphRenderer_.beginEdgeFrom(code);
             uiManager_.setEditMode(GraphRenderer::EditMode::AddEdge);
+            graphRenderer_.beginEdgeFrom(code);
         }
     };
 
@@ -123,32 +124,6 @@ void Application::run() {
         window_.render(graphRenderer_);
     }
     settings_.writeSettings();
-}
-
-void Application::loadGraph() {
-    const std::string selectedGraph = uiManager_.getSelectedGraph();
-    if (selectedGraph.empty()) {
-        uiManager_.setWarningText("Сначала выберите файл графа");
-        uiManager_.addLogMessage("Загрузка отменена: файл графа не выбран.");
-        return;
-    }
-
-    try {
-        // Сначала читаем файл во временную переменную: при ошибке загрузки
-        // текущий граф и его визуальное представление останутся нетронутыми.
-        const auto adjacencyList = Settings::readGraphFromFile("graphs/" + selectedGraph);
-
-        graphRenderer_.Clear();
-        currentGraph_.setOriented(uiManager_.isDirectGraph());
-        graphRenderer_.setDirectedGraph(uiManager_.isDirectGraph());
-        currentGraph_.setAdjacencyList(adjacencyList);
-        autoPlacementVertex();
-
-        uiManager_.addLogMessage("Граф «" + selectedGraph + "» загружен.");
-    } catch (const std::exception& error) {
-        uiManager_.setWarningText("Не удалось загрузить граф");
-        uiManager_.addLogMessage("Ошибка загрузки графа: " + std::string(error.what()));
-    }
 }
 
 void Application::loadGraphFile(const std::string& path) {
