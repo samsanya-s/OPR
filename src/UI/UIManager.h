@@ -12,8 +12,12 @@ public:
     std::function<void()> onLoadGraph;
     void setSelectGraphs(const std::vector<std::string>& selectGraphs) const;
     [[nodiscard]] std::string getSelectedGraph() const;
-    [[nodiscard]] bool UIManager::isDirectGraph() const;
+    [[nodiscard]] bool isDirectGraph() const;
     void setWarningText(std::string text);
+
+    // Добавляет сообщение в нижнюю панель системного журнала с текущим временем.
+    void addLogMessage(const std::string& message);
+
 private:
 
     tgui::Panel::Ptr menu;
@@ -22,4 +26,9 @@ private:
     tgui::Button::Ptr loadGraph;
     tgui::CheckBox::Ptr isDirectedGraph;
     tgui::Label::Ptr warningLabel;
+
+    // Элементы нижней панели системных сообщений.
+    tgui::Panel::Ptr logPanel;
+    tgui::Label::Ptr logTitle;
+    tgui::ListBox::Ptr logList;
 };
