@@ -287,6 +287,7 @@ void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const
     }
 
     contextMenu_->openMenuAtMouseCursor();
+    contextMenu_->moveToFront();
 }
 
 void UIManager::openSettingsDialog() {
