@@ -50,12 +50,19 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     saveGraphButton->setSize(104, 38);
     menu->add(saveGraphButton);
 
-    directedCheckBox = tgui::CheckBox::create("Ориентированный граф");
-    directedCheckBox->setPosition(18, 105);
-    directedCheckBox->setSize(215, 30);
+    // Индикатор флажка не растягиваем под длину подписи — подпись отдельным Label.
+    directedCheckBox = tgui::CheckBox::create();
+    directedCheckBox->setPosition(18, 110);
+    directedCheckBox->setSize(20, 20);
     directedCheckBox->setChecked(false);
-    directedCheckBox->getRenderer()->setTextColor(tgui::Color(225, 230, 238));
     menu->add(directedCheckBox);
+
+    auto directedLabel = tgui::Label::create("Ориентированный граф");
+    directedLabel->setPosition(46, 105);
+    directedLabel->setSize(184, 28);
+    directedLabel->setTextSize(14);
+    directedLabel->getRenderer()->setTextColor(tgui::Color(225, 230, 238));
+    menu->add(directedLabel);
 
     startAnimationButton = tgui::Button::create("▶  Найти эйлеров цикл");
     startAnimationButton->setPosition(16, 148);
@@ -121,10 +128,11 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     logTitle->getRenderer()->setTextColor(tgui::Color(225, 232, 242));
     logPanel->add(logTitle);
 
-    infoFilter = tgui::CheckBox::create("Инфо");
-    warningFilter = tgui::CheckBox::create("Предупреждения");
-    errorFilter = tgui::CheckBox::create("Ошибки");
-    debugFilter = tgui::CheckBox::create("Отладка");
+    // Текст подписей вынесен в Label ниже, поэтому сами CheckBox остаются компактными.
+    infoFilter = tgui::CheckBox::create();
+    warningFilter = tgui::CheckBox::create();
+    errorFilter = tgui::CheckBox::create();
+    debugFilter = tgui::CheckBox::create();
     // Флажки имеют небольшой квадратный размер, а подписи — отдельные Label.
     // Это не даёт TGUI растягивать сам индикатор на ширину текста.
     const std::vector<tgui::CheckBox::Ptr> filters{infoFilter, warningFilter, errorFilter, debugFilter};
