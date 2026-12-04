@@ -285,11 +285,11 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
         if (mousePressed->button == sf::Mouse::Button::Right &&
             editMode_ == EditMode::Select) {
             if (Vertex* vertex = findVertexAt(worldPosition)) {
-                onContextMenu && onContextMenu(ContextTarget::Vertex, vertex->code, worldPosition);
+                if (onContextMenu) onContextMenu(ContextTarget::Vertex, vertex->code, worldPosition);
             } else if (Edge* edge = findEdgeAt(worldPosition)) {
-                onContextMenu && onContextMenu(ContextTarget::Edge, edge->code, worldPosition);
+                if (onContextMenu) onContextMenu(ContextTarget::Edge, edge->code, worldPosition);
             } else {
-                onContextMenu && onContextMenu(ContextTarget::Empty, "", worldPosition);
+                if (onContextMenu) onContextMenu(ContextTarget::Empty, "", worldPosition);
             }
             return;
         }
