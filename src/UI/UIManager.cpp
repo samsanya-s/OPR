@@ -308,8 +308,28 @@ void UIManager::openSettingsDialog() {
     });
     panel->add(pathButton);
 
+    auto fontButton = tgui::Button::create("Выбрать файл шрифта (.ttf)");
+    fontButton->setPosition(16, y + 42);
+    fontButton->setSize(474, 30);
+    fontButton->onPress([this]() {
+        auto picker = tgui::FileDialog::create("Файл шрифта", "Выбрать");
+        picker->setPath(defaultDirectory_);
+        picker->setFileTypeFilters({{"Шрифты TrueType (*.ttf)", {"*.ttf"}}});
+        picker->onFileSelect([this, picker]() {
+            if (picker->getSelectedPaths().empty()) return;
+            try {
+                settings_->setFontFile(picker->getSelectedPaths().front().asString());
+                addLogMessage("Шрифт обновлён.", "Информация");
+            } catch (const std::exception& error) {
+                addLogMessage("Не удалось загрузить шрифт: " + std::string(error.what()), "Ошибка");
+            }
+        });
+        gui_->add(picker);
+    });
+    panel->add(fontButton);
+
     auto saveButton = tgui::Button::create("Сохранить настройки");
-    saveButton->setPosition(16, 700);
+    saveButton->setPosition(16, 710);
     saveButton->setSize(474, 32);
     saveButton->onPress([this]() {
         settings_->writeSettings();
