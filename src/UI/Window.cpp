@@ -49,13 +49,17 @@ void Window::processEvents(GraphRenderer& graphRenderer) {
 
     while (const std::optional event = m_window.pollEvent()) {
         // Сначала события получает TGUI. Графический обработчик игнорирует координаты UI-панелей.
-        m_gui.handleEvent(event.value());
+        const bool handledByGui = m_gui.handleEvent(event.value());
 
         if (event->is<sf::Event::Closed>()) {
             m_window.close();
         }
 
-        graphRenderer.handleEvent(event.value(), m_window);
+        // Не передаём графическому редактору клики, уже обработанные TGUI.
+        // Иначе нажатие по пункту контекстного меню одновременно меняет сам граф.
+        if (!handledByGui) {
+            graphRenderer.handleEvent(event.value(), m_window);
+        }
     }
 }
 
