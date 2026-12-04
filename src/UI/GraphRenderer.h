@@ -38,6 +38,11 @@ public:
     [[nodiscard]] EditMode getEditMode() const;
     void setDirectedGraph(bool isDirected);
     bool deleteSelected();
+    void beginEdgeFrom(const std::string& vertexCode);
+    [[nodiscard]] std::vector<sf::Vector2f> getVertexPositions() const;
+
+    enum class ContextTarget { Empty, Vertex, Edge };
+    std::function<void(ContextTarget, const std::string&, sf::Vector2f)> onContextMenu;
 
     // Область графа имеет собственную SFML-камеру и не пересекается с UI и нижним журналом.
     void setCanvasRect(const sf::FloatRect& rect, const sf::Vector2u& windowSize);
