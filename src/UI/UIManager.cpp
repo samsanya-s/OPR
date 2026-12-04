@@ -15,6 +15,25 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     menu->getRenderer()->setBackgroundColor(tgui::Color(34, 39, 48));
     gui.add(menu);
 
+    // Один ContextMenu переиспользуется для всех ПКМ; TGUI сам закрывает его после выбора.
+    contextMenu_ = tgui::ContextMenu::create();
+    contextMenu_->setMinimumMenuWidth(190);
+    contextMenu_->setItemHeight(30);
+    contextMenu_->onMenuItemClick([this](const std::vector<tgui::String>& items) {
+        if (items.empty() || !onContextAction) return;
+        const std::string action = items.back().toStdString();
+        if (action == "Создать вершину") {
+            onContextAction("create_vertex", contextWorldPosition_);
+        } else if (action == "Удалить ребро") {
+            onContextAction("delete_edge:" + contextCode_, contextWorldPosition_);
+        } else if (action == "Удалить вершину") {
+            onContextAction("delete_vertex:" + contextCode_, contextWorldPosition_);
+        } else if (action == "Добавить ребро") {
+            onContextAction("add_edge:" + contextCode_, contextWorldPosition_);
+        }
+    });
+    gui.add(contextMenu_);
+
     auto heading = tgui::Label::create("ЭЙЛЕРОВ ГРАФ");
     heading->setPosition(18, 14);
     heading->setSize(214, 30);
@@ -106,14 +125,24 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     warningFilter = tgui::CheckBox::create("Предупреждения");
     errorFilter = tgui::CheckBox::create("Ошибки");
     debugFilter = tgui::CheckBox::create("Отладка");
+    // Флажки имеют небольшой квадратный размер, а подписи — отдельные Label.
+    // Это не даёт TGUI растягивать сам индикатор на ширину текста.
     const std::vector<tgui::CheckBox::Ptr> filters{infoFilter, warningFilter, errorFilter, debugFilter};
-    const std::vector<float> positions{205, 275, 405, 495};
+    const std::vector<std::string> filterLabels{"Инфо", "Предупреждения", "Ошибки", "Отладка"};
+    const std::vector<float> filterPositions{190, 300, 490, 600};
     for (std::size_t i = 0; i < filters.size(); ++i) {
-        filters[i]->setPosition(positions[i], 6);
-        filters[i]->setSize(positions[i] == 275 ? 125 : 95, 22);
+        filters[i]->setPosition(filterPositions[i], 8);
+        filters[i]->setSize(18, 18);
         filters[i]->setChecked(i != 3);
-        filters[i]->getRenderer()->setTextColor(tgui::Color(195, 205, 220));
         logPanel->add(filters[i]);
+
+        auto label = tgui::Label::create(filterLabels[i]);
+        label->setPosition(filterPositions[i] + 23, 7);
+        label->setSize(i == 1 ? 165 : 78, 22);
+        label->setTextSize(13);
+        label->getRenderer()->setTextColor(tgui::Color(195, 205, 220));
+        logPanel->add(label);
+
         filters[i]->onCheck([this](bool) { refreshLogs(); });
         filters[i]->onUncheck([this]() { refreshLogs(); });
     }
@@ -136,16 +165,17 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     infoButton->onPress([this]() { showInfo(); });
     settingsButton->onPress([this]() { openSettingsDialog(); });
 
+    // Защита от рекурсивных onToggle при программной синхронизации трёх кнопок.
     selectModeButton->onToggle([this](bool down) {
-        if (!down) { selectModeButton->setDown(true); return; }
+        if (updatingModeButtons_ || !down) return;
         setEditMode(GraphRenderer::EditMode::Select);
     });
     addVertexButton->onToggle([this](bool down) {
-        if (!down) { addVertexButton->setDown(true); return; }
+        if (updatingModeButtons_ || !down) return;
         setEditMode(GraphRenderer::EditMode::AddVertex);
     });
     addEdgeButton->onToggle([this](bool down) {
-        if (!down) { addEdgeButton->setDown(true); return; }
+        if (updatingModeButtons_ || !down) return;
         setEditMode(GraphRenderer::EditMode::AddEdge);
     });
     directedCheckBox->onCheck([this]() {
@@ -161,9 +191,11 @@ void UIManager::setDefaultDirectory(const std::string& path) {
 }
 
 void UIManager::setEditMode(const GraphRenderer::EditMode mode) {
+    updatingModeButtons_ = true;
     selectModeButton->setDown(mode == GraphRenderer::EditMode::Select);
     addVertexButton->setDown(mode == GraphRenderer::EditMode::AddVertex);
     addEdgeButton->setDown(mode == GraphRenderer::EditMode::AddEdge);
+    updatingModeButtons_ = false;
     if (onModeChanged) onModeChanged(mode);
 }
 
@@ -195,8 +227,14 @@ void UIManager::openFileDialog(const bool save) {
 }
 
 void UIManager::showInfo() {
-    // Справка намеренно вынесена из рабочей панели, чтобы не перегружать редактор текстом.
-    auto box = tgui::MessageBox::create("Справка — управление графом",
+    // Справка — обычное дочернее окно с явной кнопкой закрытия.
+    auto dialog = tgui::ChildWindow::create("Справка — управление графом");
+    dialog->setSize(650, 430);
+    dialog->setPosition({"50%", "50%"});
+    dialog->setOrigin(0.5f, 0.5f);
+    dialog->setResizable(false);
+
+    auto text = tgui::Label::create(
         "РЕЖИМЫ\n"
         "↖ Выбор и перемещение: ЛКМ по вершине перетаскивает её, ЛКМ по пустому месту двигает холст.\n"
         "● Добавление вершины: щёлкните по свободному месту.\n"
@@ -205,35 +243,39 @@ void UIManager::showInfo() {
         "ПКМ по пустому месту — создать вершину; по ребру — удалить; по вершине — удалить или начать добавление ребра.\n\n"
         "НАВИГАЦИЯ\n"
         "Средняя кнопка мыши или ЛКМ по пустому месту — панорамирование. Стрелки клавиатуры — сдвиг холста.\n"
-        "Кнопка ◎ центрирует граф. Формат файлов проекта — .egraph.",
-        {"Понятно"});
-    gui_->add(box);
+        "Кнопка ◎ центрирует граф. Формат файлов проекта — .egraph."
+    );
+    text->setPosition(18, 18);
+    text->setSize(610, 325);
+    text->setTextSize(15);
+    dialog->add(text);
+
+    auto closeButton = tgui::Button::create("Закрыть");
+    closeButton->setSize(110, 34);
+    closeButton->setPosition({"50%", "100%-48"});
+    closeButton->setOrigin(0.5f, 0);
+    closeButton->onPress([this, dialog]() { gui_->remove(dialog); });
+    dialog->add(closeButton);
+    gui_->add(dialog);
 }
 
 void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const std::string& code, const sf::Vector2f worldPosition) {
+    // Контекстное меню появляется у курсора мыши, как стандартное меню Windows.
+    contextTarget_ = target;
+    contextCode_ = code;
+    contextWorldPosition_ = worldPosition;
+    contextMenu_->removeAllMenuItems();
+
     if (target == GraphRenderer::ContextTarget::Empty) {
-        auto box = tgui::MessageBox::create("Пустая область", "Создать вершину в этой точке?", {"Создать вершину", "Отмена"});
-        box->onButtonPress([this, worldPosition](const tgui::String& button) {
-            if (button == "Создать вершину" && onContextAction) onContextAction("create_vertex", worldPosition);
-        });
-        gui_->add(box);
+        contextMenu_->addMenuItem("Создать вершину");
     } else if (target == GraphRenderer::ContextTarget::Edge) {
-        auto box = tgui::MessageBox::create("Ребро", "Удалить выбранное ребро?", {"Удалить ребро", "Отмена"});
-        box->onButtonPress([this, code, worldPosition](const tgui::String& button) {
-            if (button == "Удалить ребро" && onContextAction) onContextAction("delete_edge:" + code, worldPosition);
-        });
-        gui_->add(box);
+        contextMenu_->addMenuItem("Удалить ребро");
     } else {
-        auto box = tgui::MessageBox::create("Вершина " + code, "Выберите действие с вершиной.", {
-            "Удалить вершину", "Добавить ребро", "Отмена"
-        });
-        box->onButtonPress([this, code, worldPosition](const tgui::String& button) {
-            if (!onContextAction) return;
-            if (button == "Удалить вершину") onContextAction("delete_vertex:" + code, worldPosition);
-            if (button == "Добавить ребро") onContextAction("add_edge:" + code, worldPosition);
-        });
-        gui_->add(box);
+        contextMenu_->addMenuItem("Удалить вершину");
+        contextMenu_->addMenuItem("Добавить ребро");
     }
+
+    contextMenu_->openMenuAtMouseCursor();
 }
 
 void UIManager::openSettingsDialog() {
