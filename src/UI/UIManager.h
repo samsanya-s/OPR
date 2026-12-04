@@ -57,6 +57,11 @@ private:
     tgui::CheckBox::Ptr warningFilter;
     tgui::CheckBox::Ptr errorFilter;
     tgui::CheckBox::Ptr debugFilter;
+    tgui::ContextMenu::Ptr contextMenu_;
+    GraphRenderer::ContextTarget contextTarget_{GraphRenderer::ContextTarget::Empty};
+    std::string contextCode_;
+    sf::Vector2f contextWorldPosition_{};
+    bool updatingModeButtons_{};
 
     struct LogEntry { std::string text; std::string type; };
     std::vector<LogEntry> logEntries_;
