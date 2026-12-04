@@ -44,8 +44,8 @@ void Application::configureUIManager() {
 
     uiManager_.onDeleteSelected = [this]() {
         if (graphRenderer_.deleteSelected()) {
+            // Подробное сообщение об удалённой вершине или ребре добавляется колбэком модели.
             uiManager_.setWarningText("");
-            uiManager_.addLogMessage("Выбранный элемент графа удалён.");
         } else {
             uiManager_.setWarningText("Сначала выберите вершину или ребро");
             uiManager_.addLogMessage("Удаление не выполнено: элемент не выбран.");
@@ -83,7 +83,8 @@ void Application::configureUIManager() {
     graphRenderer_.onEdgeRemoved = [this](const unsigned int from, const unsigned int to) {
         if (currentGraph_.removeEdge(from, to)) {
             uiManager_.addLogMessage("Удалено ребро " + std::to_string(from) +
-                                     " -> " + std::to_string(to) + ".");
+                                     (currentGraph_.isOriented() ? " -> " : " — ") +
+                                     std::to_string(to) + ".");
         }
     };
 
