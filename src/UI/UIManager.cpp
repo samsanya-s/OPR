@@ -217,7 +217,7 @@ void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const
         gui_->add(box);
     } else if (target == GraphRenderer::ContextTarget::Edge) {
         auto box = tgui::MessageBox::create("Ребро", "Удалить выбранное ребро?", {"Удалить ребро", "Отмена"});
-        box->onButtonPress([this, code](const tgui::String& button) {
+        box->onButtonPress([this, code, worldPosition](const tgui::String& button) {
             if (button == "Удалить ребро" && onContextAction) onContextAction("delete_edge:" + code, worldPosition);
         });
         gui_->add(box);
@@ -225,7 +225,7 @@ void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const
         auto box = tgui::MessageBox::create("Вершина " + code, "Выберите действие с вершиной.", {
             "Удалить вершину", "Добавить ребро", "Отмена"
         });
-        box->onButtonPress([this, code](const tgui::String& button) {
+        box->onButtonPress([this, code, worldPosition](const tgui::String& button) {
             if (!onContextAction) return;
             if (button == "Удалить вершину") onContextAction("delete_vertex:" + code, worldPosition);
             if (button == "Добавить ребро") onContextAction("add_edge:" + code, worldPosition);
