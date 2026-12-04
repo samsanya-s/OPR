@@ -14,5 +14,7 @@
     "hoveredVertexColor": "#46BEFFFF",
     "selectedStateVertexColor": "#FF9B37FF",
     "hoveredEdgeColor": "#46BEFFFF",
-    "selectedStateEdgeColor": "#FF9B37FF"
+    "selectedStateEdgeColor": "#FF9B37FF",
+    "pathToGraphsDirectory": "../graphs/",
+    "pathToFileFont": "../resources/fonts/arial.ttf"
 }
