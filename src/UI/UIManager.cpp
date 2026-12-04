@@ -137,7 +137,7 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     // Это не даёт TGUI растягивать сам индикатор на ширину текста.
     const std::vector<tgui::CheckBox::Ptr> filters{infoFilter, warningFilter, errorFilter, debugFilter};
     const std::vector<std::string> filterLabels{"Инфо", "Предупреждения", "Ошибки", "Отладка"};
-    const std::vector<float> filterPositions{190, 300, 490, 600};
+    const std::vector<float> filterPositions{205, 315, 505, 615};
     for (std::size_t i = 0; i < filters.size(); ++i) {
         filters[i]->setPosition(filterPositions[i], 8);
         filters[i]->setSize(18, 18);
@@ -175,16 +175,16 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
 
     // Защита от рекурсивных onToggle при программной синхронизации трёх кнопок.
     selectModeButton->onToggle([this](bool down) {
-        if (updatingModeButtons_ || !down) return;
-        setEditMode(GraphRenderer::EditMode::Select);
+        if (updatingModeButtons_) return;
+        setEditMode(down ? GraphRenderer::EditMode::Select : currentEditMode_);
     });
     addVertexButton->onToggle([this](bool down) {
-        if (updatingModeButtons_ || !down) return;
-        setEditMode(GraphRenderer::EditMode::AddVertex);
+        if (updatingModeButtons_) return;
+        setEditMode(down ? GraphRenderer::EditMode::AddVertex : currentEditMode_);
     });
     addEdgeButton->onToggle([this](bool down) {
-        if (updatingModeButtons_ || !down) return;
-        setEditMode(GraphRenderer::EditMode::AddEdge);
+        if (updatingModeButtons_) return;
+        setEditMode(down ? GraphRenderer::EditMode::AddEdge : currentEditMode_);
     });
     directedCheckBox->onCheck([this]() {
         if (onDirectedChanged) onDirectedChanged(true);
@@ -199,6 +199,7 @@ void UIManager::setDefaultDirectory(const std::string& path) {
 }
 
 void UIManager::setEditMode(const GraphRenderer::EditMode mode) {
+    currentEditMode_ = mode;
     updatingModeButtons_ = true;
     selectModeButton->setDown(mode == GraphRenderer::EditMode::Select);
     addVertexButton->setDown(mode == GraphRenderer::EditMode::AddVertex);
