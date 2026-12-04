@@ -279,6 +279,7 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
         }
 
         const sf::Vector2f worldPosition = window.mapPixelToCoords(pixel, graphView_);
+        currentMouseWorld_ = worldPosition;
 
         // В режиме выбора правая кнопка открывает контекстные действия,
         // а средняя кнопка по-прежнему перемещает холст.
