@@ -197,8 +197,13 @@ void Application::startAnimation() {
 
     EulerianCycle ec(currentGraph_);
     if (ec.hasEulerianCycle()) {
-        uiManager_.addLogMessage("Эйлеров цикл найден. Запускается анимация.");
-        graphRenderer_.startAnimation(ec.mainCycle());
+        const std::vector<unsigned int> eulerianCycle = ec.mainCycle();
+        std::string messageLine = std::to_string(eulerianCycle[0]);
+        for (int i = 1; i < eulerianCycle.size(); ++i) {
+            messageLine += "-> " + std::to_string(eulerianCycle[i]);
+        }
+        uiManager_.addLogMessage("Эйлеров цикл найден (" + messageLine + "). Запускается анимация.");
+        graphRenderer_.startAnimation(eulerianCycle);
     } else {
         uiManager_.setWarningText("Эйлеров цикл не найден в данном графе");
         uiManager_.addLogMessage("Эйлеров цикл не найден.", "Предупреждение");

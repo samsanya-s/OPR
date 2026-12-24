@@ -31,6 +31,8 @@ private:
     std::string pathToFileSettings = "../resources/settings.json";
     std::string pathToFileFont = "../resources/fonts/arial.ttf";
     bool checkHaveSettings(std::byte typeSettings, std::string settingsName);
+    std::string stringWindowTitle_ = "Эйлеров цикл на графах";
+
 public:
     std::string pathToGraphsDirectory = "../graphs/";
     Settings();
@@ -57,6 +59,7 @@ public:
     unsigned int sizeVertexText{};
     std::size_t simultaneousAnimations;
     sf::Font defaultFont;
+    sf::String windowTitle;
 
     static sf::Color LerpColor(float animation, const sf::Color& color1, const sf::Color& color2);
     static std::string colorToString(const sf::Color& color);

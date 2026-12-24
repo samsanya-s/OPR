@@ -20,7 +20,6 @@ std::vector<unsigned int> EulerianCycle::mainCycle() {
 
     while (!st.empty()) {
         unsigned int v = st.top();
-        // std::cout << v << ": " << graph_.getNumberNeighborsVertex(v) << "\n";
         if (graph_.getNumberNeighborsVertex(v)) {
             const unsigned int u = graph_.getFirstNeighbor(v);
             graph_.removeEdge(v, u);
@@ -51,9 +50,6 @@ bool EulerianCycle::hasEulerianCycle() {
             if (graph_.getNumberNeighborsVertex(i) % 2 != 0) return false;
         }
 
-    }
-    if (graph_.isNoneConnectionVertexes()) {
-        std::cout << "No none connection vertexes" << std::endl;
     }
     return graph_.isNoneConnectionVertexes();
 }

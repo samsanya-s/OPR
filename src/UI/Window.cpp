@@ -3,7 +3,7 @@
 #include <algorithm>
 
 Window::Window(Settings& settings)
-    : m_window(sf::VideoMode(sf::Vector2u(1400, 900)), "Graph Editor"),
+    : m_window(sf::VideoMode(sf::Vector2u(1400, 900)), settings.windowTitle),
       m_gui(m_window),
       settings_(settings)
 {
