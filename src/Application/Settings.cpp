@@ -11,12 +11,7 @@
 Settings::Settings() {
     readSettings();
     defaultFont = sf::Font(pathToFileFont);
-    // vertexColor = sf::Color::White; // black
-    // selectedVertexColor = sf::Color::Yellow; // Yellow
-    // edgeColor = sf::Color::Black; // Black
-    // selectedEdgeColor = sf::Color::Yellow; // Yellow
-    // outlineColor = sf::Color::Black; // Black
-    // vertexTextColor = sf::Color::Black; // Black
+    windowTitle = sf::String::fromUtf8(stringWindowTitle_.begin(), stringWindowTitle_.end());
 }
 
 void Settings::setFontFile(const std::string& path) {
