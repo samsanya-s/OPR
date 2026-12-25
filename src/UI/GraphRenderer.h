@@ -15,9 +15,9 @@
 
 class GraphRenderer {
 public:
+    // AddEdge is a temporary interaction state entered from the context menu.
     enum class EditMode {
         Select,
-        AddVertex,
         AddEdge
     };
 
@@ -27,13 +27,14 @@ public:
     void addEdge(sf::Vector2f startPosition, sf::Vector2f endPosition, std::string code, bool isDirected);
     void deleteVertex(const std::string& code);
     void deleteEdge(const std::string& code);
+    void createVertexAt(sf::Vector2f position);
+    void createVertexAtCursor();
 
     // Колбэки синхронизируют графическую модель с логической моделью Graph.
     std::function<void(unsigned int)> onVertexAdded;
     std::function<void(unsigned int)> onVertexRemoved;
     std::function<void(unsigned int, unsigned int)> onEdgeAdded;
     std::function<void(unsigned int, unsigned int)> onEdgeRemoved;
-    std::function<void(const std::string&, sf::Vector2f, const std::string )> onAnyAction;
 
     void setEditMode(EditMode mode);
     [[nodiscard]] EditMode getEditMode() const;
@@ -82,6 +83,7 @@ private:
     std::string draggedVertexCode_;
     std::string pendingEdgeStart_;
     sf::Vector2f currentMouseWorld_{};
+    bool hasMouseWorldPosition_{};
     bool isDirectedGraph_{};
 
     void updateAnimation(float dt);

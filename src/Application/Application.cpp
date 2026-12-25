@@ -33,12 +33,6 @@ void Application::configureUIManager() {
         if (graphRenderer_.deleteSelected()) uiManager_.setWarningText("");
         else uiManager_.addLogMessage("Удаление не выполнено: элемент не выбран.", "Предупреждение");
     };
-    // uiManager_.onModeChanged = [this](const GraphRenderer::EditMode mode) {
-    //     graphRenderer_.setEditMode(mode);
-    //     uiManager_.addLogMessage(mode == GraphRenderer::EditMode::Select ? "Режим выбора включён." :
-    //         mode == GraphRenderer::EditMode::AddVertex ? "Режим добавления вершин включён." :
-    //         "Режим добавления рёбер включён.");
-    // };
     uiManager_.onDirectedChanged = [this](const bool directed) {
         // Изменяем именно модель, затем пересобираем отображение, не требуя повторной загрузки.
         const auto positions = graphRenderer_.getVertexPositions();
@@ -63,44 +57,22 @@ void Application::configureUIManager() {
         uiManager_.showContextMenu(target, code, position);
     };
 
-    auto action =[this](const std::string& action, const sf::Vector2f position, const std::string& Code) {
-
-        const auto separator = action.find(':');
-        const std::string command = action.substr(0, separator);
-        std::string code = separator == std::string::npos ? "" : action.substr(separator + 1);
-        if (!Code.empty()) {
-            code = Code;
-        }
-
+    uiManager_.onCreateVertex = [this]() {
+        graphRenderer_.createVertexAtCursor();
+    };
+    uiManager_.onContextAction = [this](const std::string& command,
+                                        const std::string& code,
+                                        const sf::Vector2f position) {
         if (command == "create_vertex") {
-            const unsigned int id = currentGraph_.addVertex();
-            graphRenderer_.addVertex(position, std::to_string(id));
-            uiManager_.addLogMessage("Добавлена вершина " + std::to_string(id) + ".");
+            graphRenderer_.createVertexAt(position);
         } else if (command == "delete_vertex") {
-            const unsigned int id = static_cast<unsigned int>(std::stoul(code));
-            if (id < currentGraph_.getCountVertex()) {
-                // Удаление в визуальной модели каскадно удаляет все инцидентные рёбра.
-                graphRenderer_.deleteVertex(code);
-                currentGraph_.removeVertex(id);
-                uiManager_.addLogMessage("Удалена вершина " + std::to_string(id) +
-                                         " и все связанные с ней рёбра.");
-            }
+            graphRenderer_.deleteVertex(code);
         } else if (command == "delete_edge") {
-            const auto arrow = code.find("->");
-            if (arrow != std::string::npos) {
-                const unsigned int from = static_cast<unsigned int>(std::stoul(code.substr(0, arrow)));
-                const unsigned int to = static_cast<unsigned int>(std::stoul(code.substr(arrow + 2)));
-                graphRenderer_.deleteEdge(code);
-                currentGraph_.removeEdge(from, to);
-                uiManager_.addLogMessage("Ребро удалено.");
-            }
+            graphRenderer_.deleteEdge(code);
         } else if (command == "add_edge") {
-            // uiManager_.setEditMode(GraphRenderer::EditMode::AddEdge);
             graphRenderer_.beginEdgeFrom(code);
         }
     };
-    uiManager_.onContextAction = action;
-    graphRenderer_.onAnyAction = action;
     graphRenderer_.onVertexAdded = [this](const unsigned int id) {
         const unsigned int actualId = currentGraph_.addVertex();
         if (actualId != id) {

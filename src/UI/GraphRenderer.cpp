@@ -270,39 +270,27 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
                 setEditMode(EditMode::Select);
                 break;
             case sf::Keyboard::Key::V:
-                // sf::Vector2i mousePos = ;
-                onAnyAction("create_vertex", currentMouseWorld_, nullptr);
+                createVertexAtCursor();
                 break;
-            case sf::Keyboard::Key::E:
-                onAnyAction("create_edge", currentMouseWorld_, nullptr);
-                // setEditMode(EditMode::AddEdge);
-                break;
-            case sf::Keyboard::Key::Delete:
-            case sf::Keyboard::Key::Backspace: {
-                std::vector<std::string> toDelete;
-                toDelete.reserve(vertexes_.size());
-
+            case sf::Keyboard::Key::E: {
+                // Starting an edge is unambiguous only when exactly one vertex is selected.
+                std::string selectedCode;
+                std::size_t selectedCount = 0;
                 for (const auto& vertex : vertexes_) {
                     if (vertex.selected) {
-                        toDelete.push_back(vertex.code); // или id, если он есть
+                        selectedCode = vertex.code;
+                        ++selectedCount;
                     }
                 }
-
-                for (std::string code : toDelete) {
-                    onAnyAction("delete_vertex", currentMouseWorld_, code);}
-                std::vector<std::string> toDeleteEdges;
-                toDeleteEdges.reserve(edges_.size());
-
-                for (const auto& edge : edges_) {
-                    if (edge.selected) {
-                        toDelete.push_back(edge.startVertexCode + "->" + edge.endVertexCode); // или id, если он есть
-                    }
+                if (selectedCount == 1) {
+                    beginEdgeFrom(selectedCode);
                 }
-
-                for (std::string code : toDelete) {
-                    onAnyAction("delete_edge", currentMouseWorld_, code);}
                 break;
             }
+            case sf::Keyboard::Key::Delete:
+            case sf::Keyboard::Key::Backspace:
+                deleteSelected();
+                break;
             default:
                 break;
         }
@@ -317,6 +305,7 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
 
         const sf::Vector2f worldPosition = window.mapPixelToCoords(pixel, graphView_);
         currentMouseWorld_ = worldPosition;
+        hasMouseWorldPosition_ = true;
 
         // В режиме выбора правая кнопка открывает контекстные действия,
         // а средняя кнопка по-прежнему перемещает холст.
@@ -343,28 +332,6 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
         }
 
         if (mousePressed->button != sf::Mouse::Button::Left) {
-            return;
-        }
-
-        if (editMode_ == EditMode::AddVertex) {
-            // Не создаём новую вершину поверх уже существующей.
-            if (findVertexAt(worldPosition) != nullptr) {
-                return;
-            }
-
-            // В режиме добавления щелчок по пустому месту создаёт новую вершину.
-            const unsigned int id = static_cast<unsigned int>(vertexes_.size());
-            addVertex(worldPosition, std::to_string(id));
-            if (onVertexAdded) {
-                onVertexAdded(id);
-            }
-
-            clearSelection();
-            if (Vertex* created = findVertexByCode(std::to_string(id))) {
-                created->selected = true;
-            }
-            // editMode_ = EditMode::Select;
-            setEditMode(EditMode::Select);
             return;
         }
 
@@ -395,9 +362,9 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
             clearSelection();
             if (created) {
                 pendingEdgeStart_.clear();
+                editMode_ = EditMode::Select;
 
-                // Выделяем именно новое ребро: курсор находится в центре вершины,
-                // поэтому геометрическая проверка попадания в отрезок здесь не подходит.
+                // Выделяем созданное ребро, чтобы его можно было сразу удалить.
                 const std::string newEdgeCode = startCode + "->" + endCode;
                 const auto edgeIt = std::find_if(edges_.begin(), edges_.end(),
                     [&](const Edge& edge) { return edge.code == newEdgeCode; });
@@ -405,22 +372,25 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
                     edgeIt->selected = true;
                 }
             } else {
-                // При повторном выборе уже соединённой пары используем вторую вершину
-                // как начало следующего ребра, чтобы пользователь мог продолжить работу.
+                // Если ребро уже существует, выбранная вершина становится новым началом.
                 pendingEdgeStart_ = endCode;
                 if (Vertex* nextStart = findVertexByCode(endCode)) {
                     nextStart->selected = true;
                 }
             }
-            // editMode_ = EditMode::Select;
-            setEditMode(EditMode::Select);
             return;
         }
         bool shiftPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) ||
                     sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RShift);
         // В обычном режиме приоритет выбора у вершины, затем у ребра.
         if (clickedVertex != nullptr) {
-            if (!shiftPressed) clearSelection();
+            if (shiftPressed) {
+                // Shift-click toggles membership without starting a drag.
+                clickedVertex->selected = !clickedVertex->selected;
+                return;
+            }
+
+            clearSelection();
             clickedVertex->selected = true;
             draggedVertexCode_ = clickedVertex->code;
             dragOffset_ = clickedVertex->position - worldPosition;
@@ -429,8 +399,12 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
         }
 
         if (Edge* clickedEdge = findEdgeAt(worldPosition)) {
-            if (!shiftPressed) clearSelection();
-            clickedEdge->selected = true;
+            if (shiftPressed) {
+                clickedEdge->selected = !clickedEdge->selected;
+            } else {
+                clearSelection();
+                clickedEdge->selected = true;
+            }
             return;
         }
 
@@ -447,6 +421,7 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
         const sf::Vector2i pixel = mouseMoved->position;
         if (isInsideCanvas(pixel)) {
             currentMouseWorld_ = window.mapPixelToCoords(pixel, graphView_);
+            hasMouseWorldPosition_ = true;
         }
 
         if (isDraggingVertex_) {
@@ -607,10 +582,63 @@ void GraphRenderer::addEdge(const sf::Vector2f startPosition, const sf::Vector2f
     edges_.emplace_back(startPosition, endPosition, std::move(code), isDirected);
 }
 
+void GraphRenderer::createVertexAt(const sf::Vector2f position) {
+    // Do not create a vertex directly on top of an existing one.
+    if (findVertexAt(position) != nullptr) {
+        return;
+    }
+
+    const unsigned int id = static_cast<unsigned int>(vertexes_.size());
+    addVertex(position, std::to_string(id));
+    clearSelection();
+    if (Vertex* created = findVertexByCode(std::to_string(id))) {
+        created->selected = true;
+    }
+    pendingEdgeStart_.clear();
+    editMode_ = EditMode::Select;
+
+    if (onVertexAdded) {
+        onVertexAdded(id);
+    }
+}
+
+void GraphRenderer::createVertexAtCursor() {
+    const sf::Vector2f anchor = hasMouseWorldPosition_ ? currentMouseWorld_ : graphView_.getCenter();
+    if (findVertexAt(anchor) == nullptr) {
+        createVertexAt(anchor);
+        return;
+    }
+
+    // If the cursor is already over a vertex, place the new one in the nearest free spot.
+    const float spacing = std::max(settings_.radiusVertex * 2.5f, 36.0f);
+    const std::vector<sf::Vector2f> offsets{
+        {spacing, 0.0f}, {-spacing, 0.0f}, {0.0f, spacing}, {0.0f, -spacing},
+        {spacing, spacing}, {-spacing, spacing}, {spacing, -spacing}, {-spacing, -spacing}
+    };
+    for (const auto& offset : offsets) {
+        const sf::Vector2f candidate = anchor + offset;
+        if (findVertexAt(candidate) == nullptr) {
+            createVertexAt(candidate);
+            return;
+        }
+    }
+}
+
 void GraphRenderer::deleteEdge(const std::string& code) {
+    const auto edge = std::find_if(edges_.begin(), edges_.end(),
+        [&](const Edge& item) { return item.code == code; });
+    if (edge == edges_.end()) {
+        return;
+    }
+
+    const unsigned int from = static_cast<unsigned int>(std::stoul(edge->startVertexCode));
+    const unsigned int to = static_cast<unsigned int>(std::stoul(edge->endVertexCode));
+
     stopAnimation();
-    edges_.erase(std::remove_if(edges_.begin(), edges_.end(),
-        [&](const Edge& edge) { return edge.code == code; }), edges_.end());
+    edges_.erase(edge);
+    if (onEdgeRemoved) {
+        onEdgeRemoved(from, to);
+    }
 }
 
 void GraphRenderer::renumberAfterVertexRemoval(const unsigned int removedVertex) {
@@ -647,12 +675,16 @@ void GraphRenderer::deleteVertex(const std::string& code) {
         return;
     }
 
+    const auto vertex = std::find_if(vertexes_.begin(), vertexes_.end(),
+        [&](const Vertex& item) { return item.code == code; });
+    if (vertex == vertexes_.end()) {
+        return;
+    }
+
     stopAnimation();
 
-    // Удаляем вершину и все рёбра, которые к ней примыкают.
-    vertexes_.erase(std::remove_if(vertexes_.begin(), vertexes_.end(),
-        [&](const Vertex& vertex) { return vertex.code == code; }), vertexes_.end());
-
+    // Удаление вершины каскадно удаляет все её инцидентные рёбра.
+    vertexes_.erase(vertex);
     edges_.erase(std::remove_if(edges_.begin(), edges_.end(),
         [&](const Edge& edge) {
             return edge.startVertexCode == code || edge.endVertexCode == code;
@@ -661,38 +693,47 @@ void GraphRenderer::deleteVertex(const std::string& code) {
     renumberAfterVertexRemoval(removedVertex);
     pendingEdgeStart_.clear();
     draggedVertexCode_.clear();
+    if (onVertexRemoved) {
+        onVertexRemoved(removedVertex);
+    }
 }
 
 bool GraphRenderer::deleteSelected() {
-    // Сначала проверяем вершины: удаление вершины одновременно удаляет все её рёбра.
-    const auto selectedVertex = std::find_if(vertexes_.begin(), vertexes_.end(),
-        [](const Vertex& vertex) { return vertex.selected; });
+    std::vector<std::string> selectedEdgeCodes;
+    std::vector<unsigned int> selectedVertexIds;
 
-    if (selectedVertex != vertexes_.end()) {
-        const unsigned int id = static_cast<unsigned int>(std::stoul(selectedVertex->code));
-        deleteVertex(selectedVertex->code);
-        if (onVertexRemoved) {
-            onVertexRemoved(id);
+    for (const auto& edge : edges_) {
+        if (edge.selected) {
+            selectedEdgeCodes.push_back(edge.code);
         }
-        return true;
+    }
+    for (const auto& vertex : vertexes_) {
+        if (vertex.selected) {
+            selectedVertexIds.push_back(static_cast<unsigned int>(std::stoul(vertex.code)));
+        }
     }
 
-    const auto selectedEdge = std::find_if(edges_.begin(), edges_.end(),
-        [](const Edge& edge) { return edge.selected; });
+    if (selectedEdgeCodes.empty() && selectedVertexIds.empty()) {
+        return false;
+    }
 
-    if (selectedEdge != edges_.end()) {
-        const unsigned int from = static_cast<unsigned int>(std::stoul(selectedEdge->startVertexCode));
-        const unsigned int to = static_cast<unsigned int>(std::stoul(selectedEdge->endVertexCode));
-        const std::string code = selectedEdge->code;
-
+    // Удаляем выбранные рёбра до вершин, пока их исходные идентификаторы ещё стабильны.
+    for (const auto& code : selectedEdgeCodes) {
         deleteEdge(code);
-        if (onEdgeRemoved) {
-            onEdgeRemoved(from, to);
-        }
-        return true;
     }
 
-    return false;
+    // Удаление вершин с конца предотвращает сдвиг идентификаторов ещё не удалённых вершин.
+    std::sort(selectedVertexIds.begin(), selectedVertexIds.end(), std::greater<unsigned int>());
+    selectedVertexIds.erase(std::unique(selectedVertexIds.begin(), selectedVertexIds.end()),
+                            selectedVertexIds.end());
+    for (const unsigned int id : selectedVertexIds) {
+        deleteVertex(std::to_string(id));
+    }
+
+    clearSelection();
+    editMode_ = EditMode::Select;
+    pendingEdgeStart_.clear();
+    return true;
 }
 
 void GraphRenderer::startAnimation(const std::vector<unsigned int>& animation) {
