@@ -603,8 +603,25 @@ void GraphRenderer::createVertexAt(const sf::Vector2f position) {
 }
 
 void GraphRenderer::createVertexAtCursor() {
-    const sf::Vector2f position = hasMouseWorldPosition_ ? currentMouseWorld_ : graphView_.getCenter();
-    createVertexAt(position);
+    const sf::Vector2f anchor = hasMouseWorldPosition_ ? currentMouseWorld_ : graphView_.getCenter();
+    if (findVertexAt(anchor) == nullptr) {
+        createVertexAt(anchor);
+        return;
+    }
+
+    // If the cursor is already over a vertex, place the new one in the nearest free spot.
+    const float spacing = std::max(settings_.radiusVertex * 2.5f, 36.0f);
+    const std::vector<sf::Vector2f> offsets{
+        {spacing, 0.0f}, {-spacing, 0.0f}, {0.0f, spacing}, {0.0f, -spacing},
+        {spacing, spacing}, {-spacing, spacing}, {spacing, -spacing}, {-spacing, -spacing}
+    };
+    for (const auto& offset : offsets) {
+        const sf::Vector2f candidate = anchor + offset;
+        if (findVertexAt(candidate) == nullptr) {
+            createVertexAt(candidate);
+            return;
+        }
+    }
 }
 
 void GraphRenderer::deleteEdge(const std::string& code) {
