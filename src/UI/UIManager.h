@@ -53,7 +53,6 @@ private:
     tgui::CheckBox::Ptr errorFilter;
     tgui::CheckBox::Ptr debugFilter;
     tgui::ContextMenu::Ptr contextMenu_;
-    GraphRenderer::ContextTarget contextTarget_{GraphRenderer::ContextTarget::Empty};
     std::string contextCode_;
     sf::Vector2f contextWorldPosition_{};
     struct LogEntry { std::string text; std::string type; };
