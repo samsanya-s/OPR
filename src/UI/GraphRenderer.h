@@ -33,6 +33,7 @@ public:
     std::function<void(unsigned int)> onVertexRemoved;
     std::function<void(unsigned int, unsigned int)> onEdgeAdded;
     std::function<void(unsigned int, unsigned int)> onEdgeRemoved;
+    std::function<void(const std::string&, sf::Vector2f, const std::string )> onAnyAction;
 
     void setEditMode(EditMode mode);
     [[nodiscard]] EditMode getEditMode() const;

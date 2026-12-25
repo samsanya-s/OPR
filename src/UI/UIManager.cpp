@@ -23,13 +23,13 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
         if (items.empty() || !onContextAction) return;
         const std::string action = items.back().toStdString();
         if (action == "Создать вершину") {
-            onContextAction("create_vertex", contextWorldPosition_);
+            onContextAction("create_vertex", contextWorldPosition_, nullptr);
         } else if (action == "Удалить ребро") {
-            onContextAction("delete_edge:" + contextCode_, contextWorldPosition_);
+            onContextAction("delete_edge:" + contextCode_, contextWorldPosition_, nullptr);
         } else if (action == "Удалить вершину") {
-            onContextAction("delete_vertex:" + contextCode_, contextWorldPosition_);
+            onContextAction("delete_vertex:" + contextCode_, contextWorldPosition_, nullptr);
         } else if (action == "Добавить ребро") {
-            onContextAction("add_edge:" + contextCode_, contextWorldPosition_);
+            onContextAction("add_edge:" + contextCode_, contextWorldPosition_, nullptr);
         }
     });
     gui.add(contextMenu_);
@@ -75,31 +75,31 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     warningLabel->getRenderer()->setTextColor(tgui::Color(255, 115, 115));
     menu->add(warningLabel);
 
-    editorTitle = tgui::Label::create("ИНСТРУМЕНТЫ");
-    editorTitle->setPosition(18, 245);
-    editorTitle->setSize(214, 24);
-    editorTitle->getRenderer()->setTextColor(tgui::Color(150, 165, 185));
-    menu->add(editorTitle);
+    // editorTitle = tgui::Label::create("ИНСТРУМЕНТЫ");
+    // editorTitle->setPosition(18, 245);
+    // editorTitle->setSize(214, 24);
+    // editorTitle->getRenderer()->setTextColor(tgui::Color(150, 165, 185));
+    // menu->add(editorTitle);
 
     // Пиктограммы используются вместо длинных подписей; подсказки описаны в окне «Инфо».
-    selectModeButton = tgui::ToggleButton::create("↖", true);
-    addVertexButton = tgui::ToggleButton::create("●");
-    addEdgeButton = tgui::ToggleButton::create("↗");
-    for (const auto& button : {selectModeButton, addVertexButton, addEdgeButton}) {
-        button->setSize(66, 48);
-        button->getRenderer()->setTextSize(25);
-    }
-    selectModeButton->setPosition(16, 278);
-    addVertexButton->setPosition(91, 278);
-    addEdgeButton->setPosition(166, 278);
-    menu->add(selectModeButton);
-    menu->add(addVertexButton);
-    menu->add(addEdgeButton);
-
-    deleteSelectedButton = tgui::Button::create("⌫  Удалить выбранное");
-    deleteSelectedButton->setPosition(16, 337);
-    deleteSelectedButton->setSize(218, 36);
-    menu->add(deleteSelectedButton);
+    // selectModeButton = tgui::ToggleButton::create("↖", true);
+    // addVertexButton = tgui::ToggleButton::create("●");
+    // addEdgeButton = tgui::ToggleButton::create("↗");
+    // for (const auto& button : {selectModeButton, addVertexButton, addEdgeButton}) {
+    //     button->setSize(66, 48);
+    //     button->getRenderer()->setTextSize(25);
+    // }
+    // selectModeButton->setPosition(16, 278);
+    // addVertexButton->setPosition(91, 278);
+    // addEdgeButton->setPosition(166, 278);
+    // menu->add(selectModeButton);
+    // menu->add(addVertexButton);
+    // menu->add(addEdgeButton);
+    //
+    // deleteSelectedButton = tgui::Button::create("⌫  Удалить выбранное");
+    // deleteSelectedButton->setPosition(16, 337);
+    // deleteSelectedButton->setSize(218, 36);
+    // menu->add(deleteSelectedButton);
 
     centerGraphButton = tgui::Button::create("◎  Центрировать");
     centerGraphButton->setPosition(16, 380);
@@ -168,24 +168,24 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     openGraphButton->onPress([this]() { openFileDialog(false); });
     saveGraphButton->onPress([this]() { openFileDialog(true); });
     startAnimationButton->onPress([this]() { if (onStartAnimation) onStartAnimation(); });
-    deleteSelectedButton->onPress([this]() { if (onDeleteSelected) onDeleteSelected(); });
+    // deleteSelectedButton->onPress([this]() { if (onDeleteSelected) onDeleteSelected(); });
     centerGraphButton->onPress([this]() { if (onCenterGraph) onCenterGraph(); });
     infoButton->onPress([this]() { showInfo(); });
     settingsButton->onPress([this]() { openSettingsDialog(); });
 
     // Защита от рекурсивных onToggle при программной синхронизации трёх кнопок.
-    selectModeButton->onToggle([this](bool down) {
-        if (updatingModeButtons_) return;
-        setEditMode(down ? GraphRenderer::EditMode::Select : currentEditMode_);
-    });
-    addVertexButton->onToggle([this](bool down) {
-        if (updatingModeButtons_) return;
-        setEditMode(down ? GraphRenderer::EditMode::AddVertex : currentEditMode_);
-    });
-    addEdgeButton->onToggle([this](bool down) {
-        if (updatingModeButtons_) return;
-        setEditMode(down ? GraphRenderer::EditMode::AddEdge : currentEditMode_);
-    });
+    // selectModeButton->onToggle([this](bool down) {
+    //     if (updatingModeButtons_) return;
+    //     setEditMode(down ? GraphRenderer::EditMode::Select : currentEditMode_);
+    // });
+    // addVertexButton->onToggle([this](bool down) {
+    //     if (updatingModeButtons_) return;
+    //     setEditMode(down ? GraphRenderer::EditMode::AddVertex : currentEditMode_);
+    // });
+    // addEdgeButton->onToggle([this](bool down) {
+    //     if (updatingModeButtons_) return;
+    //     setEditMode(down ? GraphRenderer::EditMode::AddEdge : currentEditMode_);
+    // });
     directedCheckBox->onCheck([this]() {
         if (onDirectedChanged) onDirectedChanged(true);
     });
@@ -198,15 +198,15 @@ void UIManager::setDefaultDirectory(const std::string& path) {
     defaultDirectory_ = path;
 }
 
-void UIManager::setEditMode(const GraphRenderer::EditMode mode) {
-    currentEditMode_ = mode;
-    updatingModeButtons_ = true;
-    selectModeButton->setDown(mode == GraphRenderer::EditMode::Select);
-    addVertexButton->setDown(mode == GraphRenderer::EditMode::AddVertex);
-    addEdgeButton->setDown(mode == GraphRenderer::EditMode::AddEdge);
-    updatingModeButtons_ = false;
-    if (onModeChanged) onModeChanged(mode);
-}
+// void UIManager::setEditMode(const GraphRenderer::EditMode mode) {
+//     currentEditMode_ = mode;
+//     updatingModeButtons_ = true;
+//     selectModeButton->setDown(mode == GraphRenderer::EditMode::Select);
+//     addVertexButton->setDown(mode == GraphRenderer::EditMode::AddVertex);
+//     addEdgeButton->setDown(mode == GraphRenderer::EditMode::AddEdge);
+//     updatingModeButtons_ = false;
+//     if (onModeChanged) onModeChanged(mode);
+// }
 
 void UIManager::openFileDialog(const bool save) {
     // TGUI FileDialog открывается в каталоге из пользовательских настроек.
@@ -330,8 +330,13 @@ void UIManager::openSettingsDialog() {
         auto button = tgui::Button::create(label + "  " + Settings::colorToString(color));
         button->setPosition(16, y);
         button->setSize(474, 30);
+        tgui::ButtonRenderer *btnRendererValue = button->getRenderer();
+        changeButtonRender(btnRendererValue, color);
         sf::Color* colorValue = &color;
-        button->onPress([this, label, colorValue]() { chooseColor(label, *colorValue); });
+
+        button->onPress([this, label, colorValue, btnRendererValue]() { chooseColor(label, *colorValue, [btnRendererValue, colorValue, this]() {
+        changeButtonRender(btnRendererValue, *colorValue);
+    }); });
         panel->add(button);
         y += 35;
     };
@@ -400,13 +405,14 @@ void UIManager::openSettingsDialog() {
     gui_->add(dialog);
 }
 
-void UIManager::chooseColor(const std::string& settingName, sf::Color& color) {
+void UIManager::chooseColor(const std::string& settingName, sf::Color& color, const std::function<void()>& onApplied) {
     auto picker = tgui::ColorPicker::create("Выбор цвета: " + settingName);
     picker->setPosition({"50%", "50%"});
     picker->setOrigin(0.5f, 0.5f);
     picker->setColor({color.r, color.g, color.b, color.a});
-    picker->onOkPress([&color](const tgui::Color& selected) {
+    picker->onOkPress([&color, onApplied](const tgui::Color& selected) {
         color = sf::Color(selected.getRed(), selected.getGreen(), selected.getBlue(), selected.getAlpha());
+        if (onApplied) onApplied();
     });
     gui_->add(picker);
 }
@@ -449,4 +455,17 @@ void UIManager::refreshLogs() {
             (entry.type == "Отладка" && debugFilter->isChecked());
         if (visible) logList->addItem(entry.text);
     }
+}
+
+void UIManager::changeButtonRender(tgui::ButtonRenderer* buttonRenderer, sf::Color& currColor) {
+    const double luma = 0.299 * currColor.r + 0.587 * currColor.g + 0.114 * currColor.b;
+    const sf::Color textColor = (luma < 128) ? sf::Color::White : sf::Color::Black;
+
+    buttonRenderer->setBackgroundColor(currColor);
+    buttonRenderer->setBackgroundColorHover(currColor);
+    buttonRenderer->setBackgroundColorFocused(currColor);
+    buttonRenderer->setBorderColorFocused(sf::Color::White);
+    buttonRenderer->setBorderColorHover(sf::Color::White);
+    buttonRenderer->setTextColor(textColor);
+    buttonRenderer->setTextColorHover(textColor);
 }

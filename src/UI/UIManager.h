@@ -14,14 +14,14 @@ public:
     std::function<void()> onStartAnimation;
     std::function<void()> onCenterGraph;
     std::function<void()> onDeleteSelected;
-    std::function<void(GraphRenderer::EditMode)> onModeChanged;
+    // std::function<void(GraphRenderer::EditMode)> onModeChanged;
     std::function<void(const std::string&)> onLoadGraphFile;
     std::function<void(const std::string&)> onSaveGraphFile;
     std::function<void(const std::string&)> onDirectoryChanged;
     std::function<void(bool)> onDirectedChanged;
-    std::function<void(const std::string&, sf::Vector2f)> onContextAction;
+    std::function<void(const std::string&, sf::Vector2f, const std::string Code)> onContextAction;
 
-    void setEditMode(GraphRenderer::EditMode mode);
+    // void setEditMode(GraphRenderer::EditMode mode);
     void setWarningText(std::string text);
     void addLogMessage(const std::string& message, const std::string& type = "Информация");
     void showContextMenu(GraphRenderer::ContextTarget target, const std::string& code, sf::Vector2f worldPosition);
@@ -41,11 +41,11 @@ private:
     tgui::Label::Ptr warningLabel;
 
     // Режимы представлены компактными переключателями с пиктограммами.
-    tgui::Label::Ptr editorTitle;
-    tgui::ToggleButton::Ptr selectModeButton;
-    tgui::ToggleButton::Ptr addVertexButton;
-    tgui::ToggleButton::Ptr addEdgeButton;
-    tgui::Button::Ptr deleteSelectedButton;
+    // tgui::Label::Ptr editorTitle;
+    // tgui::ToggleButton::Ptr selectModeButton;
+    // tgui::ToggleButton::Ptr addVertexButton;
+    // tgui::ToggleButton::Ptr addEdgeButton;
+    // tgui::Button::Ptr deleteSelectedButton;
     tgui::Button::Ptr centerGraphButton;
     tgui::Button::Ptr infoButton;
     tgui::Button::Ptr settingsButton;
@@ -70,5 +70,6 @@ private:
     void refreshLogs();
     void openFileDialog(bool save);
     void openSettingsDialog();
-    void chooseColor(const std::string& settingName, sf::Color& color);
+    void chooseColor(const std::string& settingName, sf::Color& color, const std::function<void()>& onApplied = nullptr);
+    void changeButtonRender(tgui::ButtonRenderer* buttonRenderer, sf::Color& currColor);
 };

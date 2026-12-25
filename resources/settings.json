@@ -1,20 +1,20 @@
 {
     "arrowLength": 15.0,
     "edgeColor": "#000000FF",
-    "hoveredEdgeColor": "#46BEFFFF",
-    "hoveredVertexColor": "#46BEFFFF",
+    "hoveredEdgeColor": "#808080FF",
+    "hoveredVertexColor": "#FFFFFFFF",
     "outlineColor": "#000000FF",
     "pathToFileFont": "../resources/fonts/arial.ttf",
     "pathToGraphsDirectory": "../graphs",
     "radiusVertex": 20.0,
-    "selectedEdgeColor": "#FFFF00FF",
+    "selectedEdgeColor": "#FFDA00FF",
     "selectedStateEdgeColor": "#FF9B37FF",
     "selectedStateVertexColor": "#FF9B37FF",
-    "selectedVertexColor": "#FFFF00FF",
+    "selectedVertexColor": "#FFDA00FF",
     "simultaneousAnimations": 3,
     "sizeVertexText": 20,
     "speedAnimation": 38.0,
     "thicknessOutline": 2.0,
-    "vertexColor": "#5E43FFFF",
-    "vertexTextColor": "#000000FF"
+    "vertexColor": "#C8C8C8FF",
+    "vertexTextColor": "#1A1626FF"
 }

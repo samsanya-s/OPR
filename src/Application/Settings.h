@@ -61,6 +61,10 @@ public:
     sf::Font defaultFont;
     sf::String windowTitle;
 
+    // Для окна настроек для цветовых кнопок
+    int hoveredScale = 20;
+    int downScale = 40;
+
     static sf::Color LerpColor(float animation, const sf::Color& color1, const sf::Color& color2);
     static std::string colorToString(const sf::Color& color);
     static sf::Color stringToColor(const std::string& str);

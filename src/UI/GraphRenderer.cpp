@@ -266,6 +266,43 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
             case sf::Keyboard::Key::Down:
                 graphView_.move({0.0f, cameraStep});
                 break;
+            case sf::Keyboard::Key::Escape:
+                setEditMode(EditMode::Select);
+                break;
+            case sf::Keyboard::Key::V:
+                // sf::Vector2i mousePos = ;
+                onAnyAction("create_vertex", currentMouseWorld_, nullptr);
+                break;
+            case sf::Keyboard::Key::E:
+                onAnyAction("create_edge", currentMouseWorld_, nullptr);
+                // setEditMode(EditMode::AddEdge);
+                break;
+            case sf::Keyboard::Key::Delete:
+            case sf::Keyboard::Key::Backspace: {
+                std::vector<std::string> toDelete;
+                toDelete.reserve(vertexes_.size());
+
+                for (const auto& vertex : vertexes_) {
+                    if (vertex.selected) {
+                        toDelete.push_back(vertex.code); // или id, если он есть
+                    }
+                }
+
+                for (std::string code : toDelete) {
+                    onAnyAction("delete_vertex", currentMouseWorld_, code);}
+                std::vector<std::string> toDeleteEdges;
+                toDeleteEdges.reserve(edges_.size());
+
+                for (const auto& edge : edges_) {
+                    if (edge.selected) {
+                        toDelete.push_back(edge.startVertexCode + "->" + edge.endVertexCode); // или id, если он есть
+                    }
+                }
+
+                for (std::string code : toDelete) {
+                    onAnyAction("delete_edge", currentMouseWorld_, code);}
+                break;
+            }
             default:
                 break;
         }
@@ -326,6 +363,8 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
             if (Vertex* created = findVertexByCode(std::to_string(id))) {
                 created->selected = true;
             }
+            // editMode_ = EditMode::Select;
+            setEditMode(EditMode::Select);
             return;
         }
 
@@ -373,12 +412,15 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
                     nextStart->selected = true;
                 }
             }
+            // editMode_ = EditMode::Select;
+            setEditMode(EditMode::Select);
             return;
         }
-
+        bool shiftPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) ||
+                    sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RShift);
         // В обычном режиме приоритет выбора у вершины, затем у ребра.
         if (clickedVertex != nullptr) {
-            clearSelection();
+            if (!shiftPressed) clearSelection();
             clickedVertex->selected = true;
             draggedVertexCode_ = clickedVertex->code;
             dragOffset_ = clickedVertex->position - worldPosition;
@@ -387,7 +429,7 @@ void GraphRenderer::handleEvent(const sf::Event& event, sf::RenderWindow& window
         }
 
         if (Edge* clickedEdge = findEdgeAt(worldPosition)) {
-            clearSelection();
+            if (!shiftPressed) clearSelection();
             clickedEdge->selected = true;
             return;
         }
@@ -569,7 +611,6 @@ void GraphRenderer::deleteEdge(const std::string& code) {
     stopAnimation();
     edges_.erase(std::remove_if(edges_.begin(), edges_.end(),
         [&](const Edge& edge) { return edge.code == code; }), edges_.end());
-    clearSelection();
 }
 
 void GraphRenderer::renumberAfterVertexRemoval(const unsigned int removedVertex) {
@@ -620,7 +661,6 @@ void GraphRenderer::deleteVertex(const std::string& code) {
     renumberAfterVertexRemoval(removedVertex);
     pendingEdgeStart_.clear();
     draggedVertexCode_.clear();
-    clearSelection();
 }
 
 bool GraphRenderer::deleteSelected() {
@@ -634,7 +674,6 @@ bool GraphRenderer::deleteSelected() {
         if (onVertexRemoved) {
             onVertexRemoved(id);
         }
-        clearSelection();
         return true;
     }
 
@@ -650,7 +689,6 @@ bool GraphRenderer::deleteSelected() {
         if (onEdgeRemoved) {
             onEdgeRemoved(from, to);
         }
-        clearSelection();
         return true;
     }
 

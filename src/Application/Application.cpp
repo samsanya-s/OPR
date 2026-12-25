@@ -33,12 +33,12 @@ void Application::configureUIManager() {
         if (graphRenderer_.deleteSelected()) uiManager_.setWarningText("");
         else uiManager_.addLogMessage("Удаление не выполнено: элемент не выбран.", "Предупреждение");
     };
-    uiManager_.onModeChanged = [this](const GraphRenderer::EditMode mode) {
-        graphRenderer_.setEditMode(mode);
-        uiManager_.addLogMessage(mode == GraphRenderer::EditMode::Select ? "Режим выбора включён." :
-            mode == GraphRenderer::EditMode::AddVertex ? "Режим добавления вершин включён." :
-            "Режим добавления рёбер включён.");
-    };
+    // uiManager_.onModeChanged = [this](const GraphRenderer::EditMode mode) {
+    //     graphRenderer_.setEditMode(mode);
+    //     uiManager_.addLogMessage(mode == GraphRenderer::EditMode::Select ? "Режим выбора включён." :
+    //         mode == GraphRenderer::EditMode::AddVertex ? "Режим добавления вершин включён." :
+    //         "Режим добавления рёбер включён.");
+    // };
     uiManager_.onDirectedChanged = [this](const bool directed) {
         // Изменяем именно модель, затем пересобираем отображение, не требуя повторной загрузки.
         const auto positions = graphRenderer_.getVertexPositions();
@@ -62,10 +62,15 @@ void Application::configureUIManager() {
         uiManager_.addLogMessage("Контекстное действие: " + targetDescription, "Отладка");
         uiManager_.showContextMenu(target, code, position);
     };
-    uiManager_.onContextAction = [this](const std::string& action, const sf::Vector2f position) {
+
+    auto action =[this](const std::string& action, const sf::Vector2f position, const std::string& Code) {
+
         const auto separator = action.find(':');
         const std::string command = action.substr(0, separator);
-        const std::string code = separator == std::string::npos ? "" : action.substr(separator + 1);
+        std::string code = separator == std::string::npos ? "" : action.substr(separator + 1);
+        if (!Code.empty()) {
+            code = Code;
+        }
 
         if (command == "create_vertex") {
             const unsigned int id = currentGraph_.addVertex();
@@ -90,11 +95,12 @@ void Application::configureUIManager() {
                 uiManager_.addLogMessage("Ребро удалено.");
             }
         } else if (command == "add_edge") {
-            uiManager_.setEditMode(GraphRenderer::EditMode::AddEdge);
+            // uiManager_.setEditMode(GraphRenderer::EditMode::AddEdge);
             graphRenderer_.beginEdgeFrom(code);
         }
     };
-
+    uiManager_.onContextAction = action;
+    graphRenderer_.onAnyAction = action;
     graphRenderer_.onVertexAdded = [this](const unsigned int id) {
         const unsigned int actualId = currentGraph_.addVertex();
         if (actualId != id) {
