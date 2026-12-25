@@ -33,12 +33,6 @@ void Application::configureUIManager() {
         if (graphRenderer_.deleteSelected()) uiManager_.setWarningText("");
         else uiManager_.addLogMessage("Удаление не выполнено: элемент не выбран.", "Предупреждение");
     };
-    // uiManager_.onModeChanged = [this](const GraphRenderer::EditMode mode) {
-    //     graphRenderer_.setEditMode(mode);
-    //     uiManager_.addLogMessage(mode == GraphRenderer::EditMode::Select ? "Режим выбора включён." :
-    //         mode == GraphRenderer::EditMode::AddVertex ? "Режим добавления вершин включён." :
-    //         "Режим добавления рёбер включён.");
-    // };
     uiManager_.onDirectedChanged = [this](const bool directed) {
         // Изменяем именно модель, затем пересобираем отображение, не требуя повторной загрузки.
         const auto positions = graphRenderer_.getVertexPositions();
