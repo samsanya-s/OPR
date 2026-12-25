@@ -23,13 +23,13 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
         if (items.empty() || !onContextAction) return;
         const std::string action = items.back().toStdString();
         if (action == "Создать вершину") {
-            onContextAction("create_vertex", contextWorldPosition_, nullptr);
+            onContextAction("create_vertex", "", contextWorldPosition_);
         } else if (action == "Удалить ребро") {
-            onContextAction("delete_edge:" + contextCode_, contextWorldPosition_, nullptr);
+            onContextAction("delete_edge", contextCode_, contextWorldPosition_);
         } else if (action == "Удалить вершину") {
-            onContextAction("delete_vertex:" + contextCode_, contextWorldPosition_, nullptr);
+            onContextAction("delete_vertex", contextCode_, contextWorldPosition_);
         } else if (action == "Добавить ребро") {
-            onContextAction("add_edge:" + contextCode_, contextWorldPosition_, nullptr);
+            onContextAction("add_edge", contextCode_, contextWorldPosition_);
         }
     });
     gui.add(contextMenu_);
@@ -75,31 +75,16 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     warningLabel->getRenderer()->setTextColor(tgui::Color(255, 115, 115));
     menu->add(warningLabel);
 
-    // editorTitle = tgui::Label::create("ИНСТРУМЕНТЫ");
-    // editorTitle->setPosition(18, 245);
-    // editorTitle->setSize(214, 24);
-    // editorTitle->getRenderer()->setTextColor(tgui::Color(150, 165, 185));
-    // menu->add(editorTitle);
+    // Editing controls are one-shot actions; there are no persistent mode toggles.
+    createVertexButton = tgui::Button::create("+  Добавить вершину");
+    createVertexButton->setPosition(16, 250);
+    createVertexButton->setSize(218, 36);
+    menu->add(createVertexButton);
 
-    // Пиктограммы используются вместо длинных подписей; подсказки описаны в окне «Инфо».
-    // selectModeButton = tgui::ToggleButton::create("↖", true);
-    // addVertexButton = tgui::ToggleButton::create("●");
-    // addEdgeButton = tgui::ToggleButton::create("↗");
-    // for (const auto& button : {selectModeButton, addVertexButton, addEdgeButton}) {
-    //     button->setSize(66, 48);
-    //     button->getRenderer()->setTextSize(25);
-    // }
-    // selectModeButton->setPosition(16, 278);
-    // addVertexButton->setPosition(91, 278);
-    // addEdgeButton->setPosition(166, 278);
-    // menu->add(selectModeButton);
-    // menu->add(addVertexButton);
-    // menu->add(addEdgeButton);
-    //
-    // deleteSelectedButton = tgui::Button::create("⌫  Удалить выбранное");
-    // deleteSelectedButton->setPosition(16, 337);
-    // deleteSelectedButton->setSize(218, 36);
-    // menu->add(deleteSelectedButton);
+    deleteSelectedButton = tgui::Button::create("⌫  Удалить выбранное");
+    deleteSelectedButton->setPosition(16, 294);
+    deleteSelectedButton->setSize(218, 36);
+    menu->add(deleteSelectedButton);
 
     centerGraphButton = tgui::Button::create("◎  Центрировать");
     centerGraphButton->setPosition(16, 380);
@@ -168,24 +153,12 @@ void UIManager::create(tgui::Gui& gui, Settings& settings) {
     openGraphButton->onPress([this]() { openFileDialog(false); });
     saveGraphButton->onPress([this]() { openFileDialog(true); });
     startAnimationButton->onPress([this]() { if (onStartAnimation) onStartAnimation(); });
-    // deleteSelectedButton->onPress([this]() { if (onDeleteSelected) onDeleteSelected(); });
+    createVertexButton->onPress([this]() { if (onCreateVertex) onCreateVertex(); });
+    deleteSelectedButton->onPress([this]() { if (onDeleteSelected) onDeleteSelected(); });
     centerGraphButton->onPress([this]() { if (onCenterGraph) onCenterGraph(); });
     infoButton->onPress([this]() { showInfo(); });
     settingsButton->onPress([this]() { openSettingsDialog(); });
 
-    // Защита от рекурсивных onToggle при программной синхронизации трёх кнопок.
-    // selectModeButton->onToggle([this](bool down) {
-    //     if (updatingModeButtons_) return;
-    //     setEditMode(down ? GraphRenderer::EditMode::Select : currentEditMode_);
-    // });
-    // addVertexButton->onToggle([this](bool down) {
-    //     if (updatingModeButtons_) return;
-    //     setEditMode(down ? GraphRenderer::EditMode::AddVertex : currentEditMode_);
-    // });
-    // addEdgeButton->onToggle([this](bool down) {
-    //     if (updatingModeButtons_) return;
-    //     setEditMode(down ? GraphRenderer::EditMode::AddEdge : currentEditMode_);
-    // });
     directedCheckBox->onCheck([this]() {
         if (onDirectedChanged) onDirectedChanged(true);
     });
@@ -246,12 +219,14 @@ void UIManager::showInfo() {
     dialog->setResizable(false);
 
     auto text = tgui::Label::create(
-        "РЕЖИМЫ\n"
-        "↖ Выбор и перемещение: ЛКМ по вершине перетаскивает её, ЛКМ по пустому месту двигает холст.\n"
-        "● Добавление вершины: щёлкните по свободному месту.\n"
-        "↗ Добавление ребра: выберите начальную вершину, затем конечную. До второго щелчка отображается предпросмотр.\n\n"
-        "КОНТЕКСТНЫЕ ДЕЙСТВИЯ\n"
-        "ПКМ по пустому месту — создать вершину; по ребру — удалить; по вершине — удалить или начать добавление ребра.\n\n"
+        "УПРАВЛЕНИЕ ГРАФОМ\n"
+        "ЛКМ по вершине — выбрать и перетащить; ЛКМ по пустому месту — переместить холст.\n"
+        "Shift + ЛКМ по вершине или ребру — добавить элемент в выделение или снять его.\n"
+        "Кнопки слева создают вершину у последней позиции курсора и удаляют всё выделенное.\n"
+        "Delete или Backspace — удалить всё выделенное.\n\n"
+        "КОНТЕКСТНОЕ МЕНЮ\n"
+        "ПКМ по пустому месту — создать вершину; по вершине — удалить её или начать добавление ребра; по ребру — удалить его.\n"
+        "При добавлении ребра щёлкните по конечной вершине; Escape отменяет действие.\n\n"
         "НАВИГАЦИЯ\n"
         "Средняя кнопка мыши или ЛКМ по пустому месту — панорамирование. Стрелки клавиатуры — сдвиг холста.\n"
         "Кнопка ◎ центрирует граф. Формат файлов проекта — .egraph."
