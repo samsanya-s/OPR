@@ -171,16 +171,6 @@ void UIManager::setDefaultDirectory(const std::string& path) {
     defaultDirectory_ = path;
 }
 
-// void UIManager::setEditMode(const GraphRenderer::EditMode mode) {
-//     currentEditMode_ = mode;
-//     updatingModeButtons_ = true;
-//     selectModeButton->setDown(mode == GraphRenderer::EditMode::Select);
-//     addVertexButton->setDown(mode == GraphRenderer::EditMode::AddVertex);
-//     addEdgeButton->setDown(mode == GraphRenderer::EditMode::AddEdge);
-//     updatingModeButtons_ = false;
-//     if (onModeChanged) onModeChanged(mode);
-// }
-
 void UIManager::openFileDialog(const bool save) {
     // TGUI FileDialog открывается в каталоге из пользовательских настроек.
     auto dialog = tgui::FileDialog::create(
@@ -247,7 +237,6 @@ void UIManager::showInfo() {
 
 void UIManager::showContextMenu(const GraphRenderer::ContextTarget target, const std::string& code, const sf::Vector2f worldPosition) {
     // Контекстное меню появляется у курсора мыши, как стандартное меню Windows.
-    contextTarget_ = target;
     contextCode_ = code;
     contextWorldPosition_ = worldPosition;
     contextMenu_->removeAllMenuItems();
